@@ -185,6 +185,9 @@
           <button id="btn-mute" type="button" class="glass-panel hover:bg-slate-800/80 text-slate-200 rounded-xl p-2 transition cursor-pointer" title="Suara On/Off">
             <i data-lucide="volume-2" class="w-4 h-4"></i>
           </button>
+          <button id="btn-fullscreen-hud" type="button" class="btn-fullscreen glass-panel hover:bg-slate-800/80 text-slate-200 rounded-xl p-2 transition cursor-pointer" title="Layar Penuh (F)">
+            <i data-lucide="maximize-2" class="w-4 h-4"></i>
+          </button>
           <button id="btn-pause" type="button" class="glass-panel hover:bg-slate-800/80 text-slate-200 rounded-xl p-2 transition cursor-pointer" title="Jeda (P / Spasi)">
             <i data-lucide="pause" class="w-4 h-4"></i>
           </button>
@@ -195,16 +198,35 @@
         </div>
       </div>
 
-      <!-- Question Banner (Top Center) -->
-      <div class="w-full max-w-3xl mx-auto glass-panel hud-glow rounded-2xl px-4 py-3 sm:px-6 sm:py-3.5 text-center border-sky-400/35">
-        <div class="flex items-center justify-center gap-2 mb-1">
+      <!-- Question & Options Banner (Top Center) -->
+      <div class="w-full max-w-4xl mx-auto glass-panel hud-glow rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3.5 text-center border-sky-400/35 pointer-events-auto">
+        <div class="flex flex-wrap items-center justify-center gap-2 mb-1.5">
           <span id="hud-q-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-sky-500/25 text-sky-300 border border-sky-400/30">Soal #1</span>
           <span id="hud-lock-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Target: A</span>
           <span id="hud-distance" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800/70 text-slate-300">120m</span>
         </div>
-        <h2 id="hud-question-text" class="text-sm sm:text-lg md:text-xl font-extrabold text-white leading-snug tracking-tight">
+        <h2 id="hud-question-text" class="text-sm sm:text-base md:text-lg font-extrabold text-white leading-snug tracking-tight mb-2.5">
           Memuat pertanyaan...
         </h2>
+        <!-- 2x2 Options Legend directly below the question -->
+        <div id="hud-options-grid" class="grid grid-cols-2 gap-2 text-left">
+          <button type="button" data-quad="0" id="hud-opt-card-0" class="hud-opt-card flex items-center gap-2 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl bg-slate-900/75 hover:bg-sky-500/20 border border-sky-400/35 transition cursor-pointer min-w-0">
+            <span class="shrink-0 w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-sky-400 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center">A</span>
+            <span id="hud-opt-text-0" class="text-xs sm:text-sm font-bold text-white leading-tight break-words line-clamp-2">Opsi A</span>
+          </button>
+          <button type="button" data-quad="1" id="hud-opt-card-1" class="hud-opt-card flex items-center gap-2 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl bg-slate-900/75 hover:bg-indigo-500/20 border border-indigo-400/35 transition cursor-pointer min-w-0">
+            <span class="shrink-0 w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-indigo-400 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center">B</span>
+            <span id="hud-opt-text-1" class="text-xs sm:text-sm font-bold text-white leading-tight break-words line-clamp-2">Opsi B</span>
+          </button>
+          <button type="button" data-quad="2" id="hud-opt-card-2" class="hud-opt-card flex items-center gap-2 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl bg-slate-900/75 hover:bg-amber-500/20 border border-amber-400/35 transition cursor-pointer min-w-0">
+            <span class="shrink-0 w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-amber-400 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center">C</span>
+            <span id="hud-opt-text-2" class="text-xs sm:text-sm font-bold text-white leading-tight break-words line-clamp-2">Opsi C</span>
+          </button>
+          <button type="button" data-quad="3" id="hud-opt-card-3" class="hud-opt-card flex items-center gap-2 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl bg-slate-900/75 hover:bg-rose-500/20 border border-rose-400/35 transition cursor-pointer min-w-0">
+            <span class="shrink-0 w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-rose-400 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center">D</span>
+            <span id="hud-opt-text-3" class="text-xs sm:text-sm font-bold text-white leading-tight break-words line-clamp-2">Opsi D</span>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -231,6 +253,10 @@
 
   <!-- ==================== MAIN MENU OVERLAY ==================== -->
   <div id="menu-overlay" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/35 backdrop-blur-[2px]">
+    <button id="btn-fullscreen-menu" type="button" class="btn-fullscreen fixed top-4 right-4 z-40 glass-panel hover:bg-slate-800/85 text-slate-100 rounded-xl px-3 py-2 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer" title="Layar Penuh">
+      <i data-lucide="maximize-2" class="w-4 h-4 text-sky-300"></i>
+      <span class="fs-label hidden sm:inline">Layar Penuh</span>
+    </button>
     <div class="glass-card rounded-3xl max-w-xl w-full p-6 sm:p-8 text-center relative overflow-hidden">
       <div class="absolute -top-24 -right-24 w-56 h-56 bg-sky-500/20 rounded-full blur-3xl pointer-events-none"></div>
       <div class="absolute -bottom-24 -left-24 w-56 h-56 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
@@ -352,174 +378,182 @@
   </div>
 
   <!-- ==================== TEACHER PANEL MODAL ==================== -->
-  <div id="teacher-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-2 sm:p-4 bg-slate-950/75 backdrop-blur-md">
+  <div id="teacher-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-2.5 sm:p-5 bg-slate-950/75 backdrop-blur-md">
     <div class="glass-card rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
       <!-- Modal Header -->
-      <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3 bg-slate-900/50">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/35 flex items-center justify-center text-sky-300">
+      <div class="px-4 sm:px-6 py-4 border-b border-white/10 flex items-start sm:items-center justify-between gap-3 bg-slate-900/60 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 shrink-0 rounded-xl bg-sky-500/20 border border-sky-400/35 flex items-center justify-center text-sky-300">
             <i data-lucide="graduation-cap" class="w-5 h-5"></i>
           </div>
-          <div>
-            <h2 class="text-lg sm:text-xl font-extrabold text-white leading-tight">Panel Guru — SkyQuiz 3D</h2>
-            <p class="text-xs text-slate-400">Kelola bank soal, atur poin & kecepatan pesawat, serta backup/restore JSON</p>
+          <div class="min-w-0">
+            <h2 class="text-base sm:text-lg font-extrabold text-white leading-snug">Panel Guru — SkyQuiz 3D</h2>
+            <p class="text-xs text-slate-400 leading-relaxed mt-0.5">Kelola bank soal, atur poin &amp; kecepatan pesawat, serta backup/restore JSON</p>
           </div>
         </div>
-        <button id="btn-close-teacher" type="button" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer" title="Tutup">
+        <button id="btn-close-teacher" type="button" class="shrink-0 p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer" title="Tutup">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
       <!-- Modal Tabs -->
-      <div class="px-5 pt-3 pb-0 border-b border-white/10 flex gap-1.5 overflow-x-auto bg-slate-900/30">
-        <button type="button" data-tab="questions" class="teacher-tab px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 border-sky-400 text-sky-300 bg-sky-500/10 flex items-center gap-2 whitespace-nowrap cursor-pointer">
-          <i data-lucide="list-checks" class="w-4 h-4"></i> Bank Soal (<span id="tab-q-count">12</span>)
+      <div class="px-4 sm:px-6 py-2.5 border-b border-white/10 flex flex-wrap gap-2 bg-slate-900/35 shrink-0">
+        <button type="button" data-tab="questions" class="teacher-tab px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl border border-sky-400/50 text-sky-200 bg-sky-500/20 flex items-center gap-2 whitespace-nowrap cursor-pointer transition">
+          <i data-lucide="list-checks" class="w-4 h-4 shrink-0"></i> Bank Soal (<span id="tab-q-count">12</span>)
         </button>
-        <button type="button" data-tab="settings" class="teacher-tab px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2 whitespace-nowrap cursor-pointer">
-          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i> Pengaturan Poin & Pesawat
+        <button type="button" data-tab="settings" class="teacher-tab px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl border border-white/10 text-slate-300 bg-slate-900/50 hover:text-white flex items-center gap-2 whitespace-nowrap cursor-pointer transition">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4 shrink-0"></i> Pengaturan Poin &amp; Pesawat
         </button>
-        <button type="button" data-tab="json" class="teacher-tab px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2 whitespace-nowrap cursor-pointer">
-          <i data-lucide="file-json" class="w-4 h-4"></i> Backup & Restore JSON
+        <button type="button" data-tab="json" class="teacher-tab px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl border border-white/10 text-slate-300 bg-slate-900/50 hover:text-white flex items-center gap-2 whitespace-nowrap cursor-pointer transition">
+          <i data-lucide="file-json" class="w-4 h-4 shrink-0"></i> Backup &amp; Restore JSON
         </button>
       </div>
 
       <!-- Modal Body -->
-      <div class="flex-1 overflow-y-auto custom-scroll p-5">
+      <div class="flex-1 overflow-y-auto custom-scroll p-4 sm:p-6">
 
         <!-- TAB 1: BANK SOAL -->
-        <div id="tab-panel-questions" class="space-y-5">
+        <div id="tab-panel-questions" class="space-y-6">
           <!-- Add / Edit Form -->
-          <form id="question-form" class="rounded-2xl bg-slate-900/70 border border-sky-400/25 p-4 space-y-3.5">
-            <div class="flex items-center justify-between">
+          <form id="question-form" class="rounded-2xl bg-slate-900/75 border border-sky-400/25 p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <h3 id="form-title" class="text-sm font-extrabold text-sky-300 flex items-center gap-2">
-                <i data-lucide="plus-circle" class="w-4 h-4"></i> Tambah Soal Baru
+                <i data-lucide="plus-circle" class="w-4 h-4 shrink-0"></i> Tambah Soal Baru
               </h3>
               <button id="btn-cancel-edit" type="button" class="hidden text-xs font-semibold text-slate-400 hover:text-white cursor-pointer">Batal Edit</button>
             </div>
             <input type="hidden" id="q-edit-id" value="" />
             <div>
-              <label for="q-input-text" class="block text-xs font-semibold text-slate-300 mb-1">Pertanyaan</label>
-              <input id="q-input-text" type="text" required placeholder="Contoh: Ibu kota negara Indonesia adalah..." class="w-full rounded-xl bg-slate-950/80 border border-slate-700 focus:border-sky-400 focus:outline-none px-3.5 py-2.5 text-sm text-white placeholder-slate-500" />
+              <label for="q-input-text" class="block text-xs font-semibold text-slate-300 mb-1.5">Pertanyaan</label>
+              <input id="q-input-text" type="text" required placeholder="Contoh: Ibu kota negara Indonesia adalah..." class="w-full rounded-xl bg-slate-950/85 border border-slate-700 focus:border-sky-400 focus:outline-none px-3.5 py-2.5 text-sm text-white placeholder-slate-500" />
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label for="q-opt-0" class="block text-xs font-semibold text-sky-300 mb-1">Opsi A (Kiri Atas)</label>
-                <input id="q-opt-0" type="text" required placeholder="Jawaban A" class="w-full rounded-xl bg-slate-950/80 border border-slate-700 focus:border-sky-400 focus:outline-none px-3 py-2 text-sm text-white placeholder-slate-500" />
+                <label for="q-opt-0" class="block text-xs font-semibold text-sky-300 mb-1.5">Opsi A (Kiri Atas)</label>
+                <input id="q-opt-0" type="text" required placeholder="Jawaban A" class="w-full rounded-xl bg-slate-950/85 border border-slate-700 focus:border-sky-400 focus:outline-none px-3.5 py-2.5 text-sm text-white placeholder-slate-500" />
               </div>
               <div>
-                <label for="q-opt-1" class="block text-xs font-semibold text-indigo-300 mb-1">Opsi B (Kanan Atas)</label>
-                <input id="q-opt-1" type="text" required placeholder="Jawaban B" class="w-full rounded-xl bg-slate-950/80 border border-indigo-400 focus:outline-none px-3 py-2 text-sm text-white placeholder-slate-500" />
+                <label for="q-opt-1" class="block text-xs font-semibold text-indigo-300 mb-1.5">Opsi B (Kanan Atas)</label>
+                <input id="q-opt-1" type="text" required placeholder="Jawaban B" class="w-full rounded-xl bg-slate-950/85 border border-indigo-400 focus:outline-none px-3.5 py-2.5 text-sm text-white placeholder-slate-500" />
               </div>
               <div>
-                <label for="q-opt-2" class="block text-xs font-semibold text-amber-300 mb-1">Opsi C (Kiri Bawah)</label>
-                <input id="q-opt-2" type="text" required placeholder="Jawaban C" class="w-full rounded-xl bg-slate-950/80 border border-amber-400 focus:outline-none px-3 py-2 text-sm text-white placeholder-slate-500" />
+                <label for="q-opt-2" class="block text-xs font-semibold text-amber-300 mb-1.5">Opsi C (Kiri Bawah)</label>
+                <input id="q-opt-2" type="text" required placeholder="Jawaban C" class="w-full rounded-xl bg-slate-950/85 border border-amber-400 focus:outline-none px-3.5 py-2.5 text-sm text-white placeholder-slate-500" />
               </div>
               <div>
-                <label for="q-opt-3" class="block text-xs font-semibold text-rose-300 mb-1">Opsi D (Kanan Bawah)</label>
-                <input id="q-opt-3" type="text" required placeholder="Jawaban D" class="w-full rounded-xl bg-slate-950/80 border border-rose-400 focus:outline-none px-3 py-2 text-sm text-white placeholder-slate-500" />
+                <label for="q-opt-3" class="block text-xs font-semibold text-rose-300 mb-1.5">Opsi D (Kanan Bawah)</label>
+                <input id="q-opt-3" type="text" required placeholder="Jawaban D" class="w-full rounded-xl bg-slate-950/85 border border-rose-400 focus:outline-none px-3.5 py-2.5 text-sm text-white placeholder-slate-500" />
               </div>
             </div>
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-              <div class="flex items-center gap-2 flex-wrap">
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div class="flex flex-wrap items-center gap-2.5">
                 <span class="text-xs font-semibold text-slate-300">Jawaban Benar:</span>
-                <div class="flex gap-1.5" id="correct-selector">
-                  <label class="cursor-pointer"><input type="radio" name="correctIdx" value="0" checked class="sr-only peer" /><span class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-300 border border-slate-700 peer-checked:bg-emerald-500 peer-checked:text-slate-950 peer-checked:border-emerald-400 transition inline-block">A</span></label>
-                  <label class="cursor-pointer"><input type="radio" name="correctIdx" value="1" class="sr-only peer" /><span class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-300 border border-slate-700 peer-checked:bg-emerald-500 peer-checked:text-slate-950 peer-checked:border-emerald-400 transition inline-block">B</span></label>
-                  <label class="cursor-pointer"><input type="radio" name="correctIdx" value="2" class="sr-only peer" /><span class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-300 border border-slate-700 peer-checked:bg-emerald-500 peer-checked:text-slate-950 peer-checked:border-emerald-400 transition inline-block">C</span></label>
-                  <label class="cursor-pointer"><input type="radio" name="correctIdx" value="3" class="sr-only peer" /><span class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-300 border border-slate-700 peer-checked:bg-emerald-500 peer-checked:text-slate-950 peer-checked:border-emerald-400 transition inline-block">D</span></label>
+                <div class="flex gap-2" id="correct-selector">
+                  <label class="cursor-pointer"><input type="radio" name="correctIdx" value="0" checked class="sr-only peer" /><span class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-300 border border-slate-700 peer-checked:bg-emerald-500 peer-checked:text-slate-950 peer-checked:border-emerald-400 transition inline-block">A</span></label>
+                  <label class="cursor-pointer"><input type="radio" name="correctIdx" value="1" class="sr-only peer" /><span class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-300 border border-slate-700 peer-checked:bg-emerald-500 peer-checked:text-slate-950 peer-checked:border-emerald-400 transition inline-block">B</span></label>
+                  <label class="cursor-pointer"><input type="radio" name="correctIdx" value="2" class="sr-only peer" /><span class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-300 border border-slate-700 peer-checked:bg-emerald-500 peer-checked:text-slate-950 peer-checked:border-emerald-400 transition inline-block">C</span></label>
+                  <label class="cursor-pointer"><input type="radio" name="correctIdx" value="3" class="sr-only peer" /><span class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-300 border border-slate-700 peer-checked:bg-emerald-500 peer-checked:text-slate-950 peer-checked:border-emerald-400 transition inline-block">D</span></label>
                 </div>
               </div>
-              <button type="submit" id="btn-save-question" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition cursor-pointer">
+              <button type="submit" id="btn-save-question" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer shrink-0">
                 <i data-lucide="save" class="w-4 h-4"></i> Simpan Soal
               </button>
             </div>
           </form>
 
           <!-- Search & Reset -->
-          <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
-            <div class="relative flex-1">
-              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-              <input id="q-search" type="text" placeholder="Cari soal..." class="w-full rounded-xl bg-slate-900/70 border border-slate-700 focus:border-sky-400 focus:outline-none pl-10 pr-3.5 py-2 text-sm text-white placeholder-slate-500" />
+          <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+            <div class="relative flex-1 min-w-0">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="q-search" type="text" placeholder="Cari soal atau jawaban..." class="w-full rounded-xl bg-slate-900/75 border border-slate-700 focus:border-sky-400 focus:outline-none pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500" />
             </div>
-            <button id="btn-reset-default" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-white/10 flex items-center justify-center gap-1.5 transition cursor-pointer">
+            <button id="btn-reset-default" type="button" class="shrink-0 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-white/10 flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap">
               <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Muat Soal Default
             </button>
           </div>
 
           <!-- Question List -->
-          <div id="question-list" class="space-y-2.5"></div>
+          <div id="question-list" class="space-y-3"></div>
         </div>
 
         <!-- TAB 2: PENGATURAN POIN & PESAWAT -->
         <div id="tab-panel-settings" class="hidden space-y-5">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="rounded-2xl bg-slate-900/70 border border-white/10 p-4">
-              <label for="set-correct-pts" class="block text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1">Poin Jawaban Benar (+)</label>
-              <p class="text-xs text-slate-400 mb-2.5">Nilai yang ditambahkan setiap kali pesawat menabrak jawaban benar.</p>
+            <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-4 sm:p-5 flex flex-col justify-between gap-3">
+              <div>
+                <label for="set-correct-pts" class="block text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1.5">Poin Jawaban Benar (+)</label>
+                <p class="text-xs text-slate-400 leading-relaxed">Nilai yang ditambahkan setiap kali pesawat menabrak jawaban benar.</p>
+              </div>
               <input id="set-correct-pts" type="number" min="1" max="100" value="10" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-400 focus:outline-none px-3.5 py-2.5 text-base font-bold text-white" />
             </div>
 
-            <div class="rounded-2xl bg-slate-900/70 border border-white/10 p-4">
-              <label for="set-wrong-pts" class="block text-xs font-bold uppercase tracking-wider text-rose-400 mb-1">Pengurangan Jawaban Salah (-)</label>
-              <p class="text-xs text-slate-400 mb-2.5">Nilai yang dikurangi setiap kali pesawat menabrak jawaban salah.</p>
+            <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-4 sm:p-5 flex flex-col justify-between gap-3">
+              <div>
+                <label for="set-wrong-pts" class="block text-xs font-bold uppercase tracking-wider text-rose-400 mb-1.5">Pengurangan Jawaban Salah (-)</label>
+                <p class="text-xs text-slate-400 leading-relaxed">Nilai yang dikurangi setiap kali pesawat menabrak jawaban salah.</p>
+              </div>
               <input id="set-wrong-pts" type="number" min="1" max="100" value="10" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-rose-400 focus:outline-none px-3.5 py-2.5 text-base font-bold text-white" />
             </div>
 
-            <div class="rounded-2xl bg-slate-900/70 border border-white/10 p-4">
-              <label for="set-start-score" class="block text-xs font-bold uppercase tracking-wider text-sky-400 mb-1">Skor Awal Pemain</label>
-              <p class="text-xs text-slate-400 mb-2.5">Nilai awal saat mulai terbang (harus di atas 0 agar tidak langsung kalah).</p>
+            <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-4 sm:p-5 flex flex-col justify-between gap-3">
+              <div>
+                <label for="set-start-score" class="block text-xs font-bold uppercase tracking-wider text-sky-400 mb-1.5">Skor Awal Pemain</label>
+                <p class="text-xs text-slate-400 leading-relaxed">Nilai awal saat mulai terbang (di atas 0 agar tidak langsung kalah).</p>
+              </div>
               <input id="set-start-score" type="number" min="5" max="90" value="40" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-400 focus:outline-none px-3.5 py-2.5 text-base font-bold text-white" />
             </div>
 
-            <div class="rounded-2xl bg-slate-900/70 border border-white/10 p-4">
-              <label for="set-target-score" class="block text-xs font-bold uppercase tracking-wider text-amber-400 mb-1">Target Nilai Menang</label>
-              <p class="text-xs text-slate-400 mb-2.5">Permainan selesai (Menang) jika nilai mencapai atau melewati angka ini.</p>
+            <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-4 sm:p-5 flex flex-col justify-between gap-3">
+              <div>
+                <label for="set-target-score" class="block text-xs font-bold uppercase tracking-wider text-amber-400 mb-1.5">Target Nilai Menang</label>
+                <p class="text-xs text-slate-400 leading-relaxed">Permainan selesai (Menang) jika nilai mencapai angka ini.</p>
+              </div>
               <input id="set-target-score" type="number" min="20" max="500" value="100" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none px-3.5 py-2.5 text-base font-bold text-white" />
             </div>
           </div>
 
           <!-- Plane Speed Control -->
-          <div class="rounded-2xl bg-slate-900/70 border border-sky-400/25 p-5">
-            <div class="flex items-center justify-between mb-2">
-              <div>
+          <div class="rounded-2xl bg-slate-900/75 border border-sky-400/25 p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+              <div class="min-w-0">
                 <label for="set-speed" class="text-sm font-extrabold text-white flex items-center gap-2">
-                  <i data-lucide="gauge" class="w-4 h-4 text-sky-400"></i> Kecepatan Pesawat
+                  <i data-lucide="gauge" class="w-4 h-4 text-sky-400 shrink-0"></i> Kecepatan Pesawat
                 </label>
-                <p class="text-xs text-slate-400 mt-0.5">Atur kecepatan laju pesawat sesuai jenjang usia siswa.</p>
+                <p class="text-xs text-slate-400 mt-1 leading-relaxed">Atur kecepatan laju pesawat sesuai jenjang usia siswa.</p>
               </div>
-              <div class="text-right">
+              <div class="text-right shrink-0">
                 <span id="set-speed-val" class="text-lg font-black text-sky-300">1.0×</span>
-                <div id="set-speed-label" class="text-[11px] font-semibold text-cyan-300">Normal</div>
+                <div id="set-speed-label" class="text-xs font-semibold text-cyan-300">Normal</div>
               </div>
             </div>
-            <input id="set-speed" type="range" min="0.5" max="2.5" step="0.1" value="1.0" class="w-full mt-2" />
-            <div class="flex justify-between text-[11px] text-slate-400 mt-1.5 font-medium">
-              <span>0.5× (Santai)</span>
-              <span>1.0× (Normal)</span>
-              <span>1.8× (Cepat)</span>
-              <span>2.5× (Supersonik)</span>
+            <input id="set-speed" type="range" min="0.5" max="2.5" step="0.1" value="1.0" class="w-full mt-1" />
+            <div class="grid grid-cols-4 gap-1 text-[11px] text-slate-400 mt-2 font-medium">
+              <span class="text-left">0.5× Santai</span>
+              <span class="text-center">1.0× Normal</span>
+              <span class="text-center">1.8× Cepat</span>
+              <span class="text-right">2.5× Supersonik</span>
             </div>
           </div>
 
           <!-- Toggles -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <label class="rounded-2xl bg-slate-900/70 border border-white/10 p-4 flex items-center justify-between cursor-pointer">
-              <div>
+            <label class="rounded-2xl bg-slate-900/75 border border-white/10 p-4 flex items-center justify-between gap-3 cursor-pointer">
+              <div class="min-w-0">
                 <div class="text-sm font-bold text-white">Acak Urutan Soal</div>
-                <div class="text-xs text-slate-400">Tampilkan soal secara acak setiap sesi</div>
+                <div class="text-xs text-slate-400 mt-0.5 leading-relaxed">Tampilkan soal secara acak setiap sesi</div>
               </div>
-              <input id="set-shuffle" type="checkbox" checked class="w-5 h-5 accent-sky-400 cursor-pointer" />
+              <input id="set-shuffle" type="checkbox" checked class="w-5 h-5 shrink-0 accent-sky-400 cursor-pointer" />
             </label>
-            <label class="rounded-2xl bg-slate-900/70 border border-white/10 p-4 flex items-center justify-between cursor-pointer">
-              <div>
-                <div class="text-sm font-bold text-white">Efek Suara Mesin & Kuis</div>
-                <div class="text-xs text-slate-400">Suara jet 3D, efek tabrakan & notifikasi</div>
+            <label class="rounded-2xl bg-slate-900/75 border border-white/10 p-4 flex items-center justify-between gap-3 cursor-pointer">
+              <div class="min-w-0">
+                <div class="text-sm font-bold text-white">Efek Suara Mesin &amp; Kuis</div>
+                <div class="text-xs text-slate-400 mt-0.5 leading-relaxed">Suara jet 3D, efek tabrakan &amp; notifikasi</div>
               </div>
-              <input id="set-sound" type="checkbox" checked class="w-5 h-5 accent-sky-400 cursor-pointer" />
+              <input id="set-sound" type="checkbox" checked class="w-5 h-5 shrink-0 accent-sky-400 cursor-pointer" />
             </label>
           </div>
 
-          <div class="flex justify-end">
+          <div class="flex justify-end pt-1">
             <button id="btn-save-settings" type="button" class="px-6 py-3 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-400 hover:from-sky-400 hover:to-cyan-300 text-slate-950 font-black text-sm flex items-center gap-2 transition cursor-pointer">
               <i data-lucide="check" class="w-4 h-4"></i> Simpan Pengaturan
             </button>
@@ -528,24 +562,24 @@
 
         <!-- TAB 3: BACKUP & RESTORE JSON -->
         <div id="tab-panel-json" class="hidden space-y-5">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <!-- Backup Card -->
             <div class="rounded-2xl bg-slate-900/75 border border-sky-400/25 p-5 flex flex-col justify-between gap-4">
               <div>
                 <div class="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-300 flex items-center justify-center mb-3">
                   <i data-lucide="download" class="w-5 h-5"></i>
                 </div>
-                <h3 class="text-base font-extrabold text-white mb-1">Backup Data (Export JSON)</h3>
+                <h3 class="text-base font-extrabold text-white mb-1.5">Backup Data (Export JSON)</h3>
                 <p class="text-xs text-slate-400 leading-relaxed">
-                  Unduh seluruh bank soal, opsi jawaban, pengaturan poin, dan kecepatan pesawat ke dalam satu file <code class="text-sky-300">.json</code> untuk disimpan atau dibagikan ke guru lain.
+                  Unduh seluruh bank soal, opsi jawaban, pengaturan poin, dan kecepatan pesawat ke dalam satu file <code class="text-sky-300">.json</code> untuk disimpan atau dibagikan.
                 </p>
               </div>
-              <div class="flex flex-wrap gap-2">
-                <button id="btn-export-json" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer">
-                  <i data-lucide="download" class="w-4 h-4"></i> Unduh File JSON
+              <div class="flex flex-wrap gap-2.5">
+                <button id="btn-export-json" type="button" class="flex-1 min-w-[150px] py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap">
+                  <i data-lucide="download" class="w-4 h-4 shrink-0"></i> Unduh File JSON
                 </button>
-                <button id="btn-copy-json" type="button" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs sm:text-sm border border-white/10 flex items-center justify-center gap-1.5 transition cursor-pointer">
-                  <i data-lucide="copy" class="w-4 h-4"></i> Salin
+                <button id="btn-copy-json" type="button" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs sm:text-sm border border-white/10 flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap">
+                  <i data-lucide="copy" class="w-4 h-4 shrink-0"></i> Salin
                 </button>
               </div>
             </div>
@@ -556,7 +590,7 @@
                 <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center mb-3">
                   <i data-lucide="upload" class="w-5 h-5"></i>
                 </div>
-                <h3 class="text-base font-extrabold text-white mb-1">Restore Data (Import JSON)</h3>
+                <h3 class="text-base font-extrabold text-white mb-1.5">Restore Data (Import JSON)</h3>
                 <p class="text-xs text-slate-400 leading-relaxed">
                   Pulihkan soal dan pengaturan dari file backup <code class="text-emerald-300">.json</code> yang pernah Anda unduh sebelumnya.
                 </p>
@@ -564,29 +598,29 @@
               <div>
                 <input id="input-import-file" type="file" accept=".json,application/json" class="hidden" />
                 <button id="btn-import-file" type="button" class="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer">
-                  <i data-lucide="folder-up" class="w-4 h-4"></i> Pilih File JSON untuk Restore
+                  <i data-lucide="folder-up" class="w-4 h-4 shrink-0"></i> Pilih File JSON untuk Restore
                 </button>
               </div>
             </div>
           </div>
 
           <!-- Paste JSON Fallback / Inspector -->
-          <div class="rounded-2xl bg-slate-900/70 border border-white/10 p-4 space-y-2.5">
-            <div class="flex items-center justify-between">
+          <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-4 sm:p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <label for="json-textarea" class="text-xs font-bold uppercase tracking-wider text-slate-300">Pratinjau / Tempel JSON Langsung</label>
-              <button id="btn-restore-text" type="button" class="px-3.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-400/30 text-xs font-bold transition cursor-pointer">
+              <button id="btn-restore-text" type="button" class="px-3.5 py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-400/30 text-xs font-bold transition cursor-pointer whitespace-nowrap">
                 Terapkan JSON dari Teks
               </button>
             </div>
-            <textarea id="json-textarea" rows="7" spellcheck="false" class="w-full rounded-xl bg-slate-950/90 border border-slate-700 focus:border-sky-400 focus:outline-none p-3 font-mono text-xs text-sky-200 custom-scroll"></textarea>
+            <textarea id="json-textarea" rows="7" spellcheck="false" class="w-full rounded-xl bg-slate-950/90 border border-slate-700 focus:border-sky-400 focus:outline-none p-3.5 font-mono text-xs text-sky-200 custom-scroll"></textarea>
           </div>
         </div>
       </div>
 
       <!-- Modal Footer -->
-      <div class="px-5 py-3.5 border-t border-white/10 bg-slate-900/50 flex items-center justify-between">
+      <div class="px-4 sm:px-6 py-3.5 border-t border-white/10 bg-slate-900/60 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <span class="text-xs text-slate-400">Perubahan otomatis tersimpan di perangkat ini.</span>
-        <button id="btn-apply-and-play" type="button" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs sm:text-sm flex items-center gap-1.5 transition cursor-pointer">
+        <button id="btn-apply-and-play" type="button" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer whitespace-nowrap">
           <i data-lucide="play" class="w-4 h-4 fill-current"></i> Mulai Main Sekarang
         </button>
       </div>
@@ -1283,18 +1317,25 @@
       scene.add(planeGroup);
     }
 
-    // Create High-Res Crisp Canvas Texture for each 3D Answer Wall
-    function createWallTexture(label, text, accentHex) {
+    // Create High-Res Crisp Canvas Texture showing ONLY bold A, B, C, D on each 3D Wall
+    function createWallTexture(label, accentHex) {
       const canvas = document.createElement('canvas');
       canvas.width = 768;
       canvas.height = 384;
       const ctx = canvas.getContext('2d');
 
-      // Deep modern translucent glass gradient
+      // Deep modern translucent energy-glass gradient
       const bgGrad = ctx.createLinearGradient(0, 0, 768, 384);
-      bgGrad.addColorStop(0, 'rgba(10, 24, 48, 0.92)');
-      bgGrad.addColorStop(1, 'rgba(18, 42, 78, 0.88)');
+      bgGrad.addColorStop(0, 'rgba(8, 22, 44, 0.90)');
+      bgGrad.addColorStop(1, 'rgba(15, 38, 72, 0.86)');
       ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, 768, 384);
+
+      // Radial accent glow behind the letter
+      const radGrad = ctx.createRadialGradient(384, 192, 20, 384, 192, 220);
+      radGrad.addColorStop(0, accentHex + '55');
+      radGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = radGrad;
       ctx.fillRect(0, 0, 768, 384);
 
       // Subtle tech grid lines
@@ -1313,50 +1354,37 @@
         ctx.stroke();
       }
 
-      // Outer glowing frame
+      // Outer glowing neon frame
       ctx.strokeStyle = accentHex;
-      ctx.lineWidth = 14;
+      ctx.lineWidth = 16;
       ctx.strokeRect(10, 10, 748, 364);
 
-      // Top corner badge (A / B / C / D)
-      ctx.fillStyle = accentHex;
-      ctx.beginPath();
-      ctx.roundRect(30, 28, 76, 76, 18);
-      ctx.fill();
-
-      ctx.fillStyle = '#081224';
-      ctx.font = '900 46px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(label, 68, 68);
-
-      // Answer text (auto-wrapped cleanly)
-      ctx.fillStyle = '#ffffff';
-      const maxWidth = 650;
-      let fontSize = text.length > 32 ? 40 : (text.length > 18 ? 48 : 58);
-      ctx.font = `800 ${fontSize}px Inter, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-
-      const words = String(text).split(' ');
-      const lines = [];
-      let currentLine = '';
-      for (let i = 0; i < words.length; i++) {
-        const testLine = currentLine ? currentLine + ' ' + words[i] : words[i];
-        if (ctx.measureText(testLine).width > maxWidth && currentLine) {
-          lines.push(currentLine);
-          currentLine = words[i];
-        } else {
-          currentLine = testLine;
-        }
-      }
-      if (currentLine) lines.push(currentLine);
-
-      const lineHeight = fontSize * 1.24;
-      const startY = 212 - ((lines.length - 1) * lineHeight) / 2;
-      lines.slice(0, 3).forEach((ln, idx) => {
-        ctx.fillText(ln, 384, startY + idx * lineHeight);
+      // Sleek corner brackets
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 6;
+      const b = 44;
+      const corners = [
+        [28, 28, 1, 1], [740, 28, -1, 1],
+        [28, 356, 1, -1], [740, 356, -1, -1]
+      ];
+      corners.forEach(([cx, cy, dx, dy]) => {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + dy * b);
+        ctx.lineTo(cx, cy);
+        ctx.lineTo(cx + dx * b, cy);
+        ctx.stroke();
       });
+
+      // Giant ultra-readable letter A / B / C / D
+      ctx.save();
+      ctx.shadowColor = accentHex;
+      ctx.shadowBlur = 32;
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 230px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, 384, 200);
+      ctx.restore();
 
       const tex = new THREE.CanvasTexture(canvas);
       tex.anisotropy = 4;
@@ -1406,8 +1434,7 @@
       wallGroup.add(hBeam);
 
       WALL_POSITIONS.forEach((pos, idx) => {
-        const optionText = questionObj.options[idx] || `Opsi ${pos.label}`;
-        const tex = createWallTexture(pos.label, optionText, pos.color);
+        const tex = createWallTexture(pos.label, pos.color);
 
         const cardGroup = new THREE.Group();
         cardGroup.position.set(pos.x, pos.y, 0);
@@ -1564,6 +1591,10 @@
 
       document.getElementById('hud-q-badge').textContent = `Soal #${gameState.questionNumber}`;
       document.getElementById('hud-question-text').textContent = gameState.currentQuestion.question;
+      for (let i = 0; i < 4; i++) {
+        const optEl = document.getElementById(`hud-opt-text-${i}`);
+        if (optEl) optEl.textContent = gameState.currentQuestion.options[i] || `Opsi ${WALL_POSITIONS[i].label}`;
+      }
 
       spawnAnswerWalls(gameState.currentQuestion);
     }
@@ -1916,13 +1947,21 @@
             card.scale.y += (targetScale - card.scale.y) * Math.min(1, 10 * dt);
           });
 
-          // Highlight active button on 2x2 pad
+          // Highlight active button on 2x2 pad & HUD options legend
           document.querySelectorAll('.quad-btn').forEach(btn => {
             const bIdx = Number(btn.dataset.quad);
             if (bIdx === qIdx) {
               btn.classList.add('ring-2', 'ring-white', 'scale-105');
             } else {
               btn.classList.remove('ring-2', 'ring-white', 'scale-105');
+            }
+          });
+          document.querySelectorAll('.hud-opt-card').forEach(card => {
+            const cIdx = Number(card.dataset.quad);
+            if (cIdx === qIdx) {
+              card.classList.add('ring-2', 'ring-white', 'bg-white/15');
+            } else {
+              card.classList.remove('ring-2', 'ring-white', 'bg-white/15');
             }
           });
 
@@ -2024,11 +2063,57 @@
     });
     window.addEventListener('pointerup', () => { isPointerDown = false; });
 
-    document.querySelectorAll('.quad-btn').forEach(btn => {
+    document.querySelectorAll('.quad-btn, .hud-opt-card').forEach(btn => {
       btn.addEventListener('click', () => {
-        aimAtQuadrant(Number(btn.dataset.quad));
+        if (gameState.mode === 'playing') {
+          aimAtQuadrant(Number(btn.dataset.quad));
+        }
       });
     });
+
+    function isFullscreenActive() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    function updateFullscreenButtons() {
+      const active = isFullscreenActive();
+      document.querySelectorAll('.btn-fullscreen').forEach(btn => {
+        const iconName = active ? 'minimize-2' : 'maximize-2';
+        const labelSpan = btn.querySelector('.fs-label');
+        if (labelSpan) {
+          btn.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 text-sky-300"></i><span class="fs-label hidden sm:inline">${active ? 'Keluar Layar Penuh' : 'Layar Penuh'}</span>`;
+        } else {
+          btn.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4"></i>`;
+        }
+      });
+      lucide.createIcons();
+      setTimeout(onWindowResize, 80);
+    }
+
+    function toggleFullscreen() {
+      try {
+        if (!isFullscreenActive()) {
+          const el = document.documentElement;
+          const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+          if (req) {
+            const res = req.call(el);
+            if (res && typeof res.catch === 'function') {
+              res.catch(() => showToast('Mode layar penuh tidak diizinkan oleh browser saat ini.', 'info'));
+            }
+          } else {
+            showToast('Browser ini belum mendukung mode layar penuh.', 'info');
+          }
+        } else {
+          const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+          if (exit) exit.call(document);
+        }
+      } catch (err) {
+        showToast('Mode layar penuh tidak tersedia di tampilan ini.', 'info');
+      }
+    }
+
+    document.addEventListener('fullscreenchange', updateFullscreenButtons);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenButtons);
 
     // =========================================================================
     // 7. TEACHER PANEL, CRUD SOAL, SETTINGS & JSON BACKUP/RESTORE
@@ -2089,8 +2174,8 @@
       document.querySelectorAll('.teacher-tab').forEach(btn => {
         const active = btn.dataset.tab === tabName;
         btn.className = active
-          ? 'teacher-tab px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 border-sky-400 text-sky-300 bg-sky-500/10 flex items-center gap-2 whitespace-nowrap cursor-pointer'
-          : 'teacher-tab px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2 whitespace-nowrap cursor-pointer';
+          ? 'teacher-tab px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl border border-sky-400/50 text-sky-200 bg-sky-500/20 flex items-center gap-2 whitespace-nowrap cursor-pointer transition'
+          : 'teacher-tab px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl border border-white/10 text-slate-300 bg-slate-900/50 hover:text-white flex items-center gap-2 whitespace-nowrap cursor-pointer transition';
       });
       document.getElementById('tab-panel-questions').classList.toggle('hidden', tabName !== 'questions');
       document.getElementById('tab-panel-settings').classList.toggle('hidden', tabName !== 'settings');
@@ -2123,24 +2208,24 @@
 
       const labels = ['A', 'B', 'C', 'D'];
       listEl.innerHTML = filtered.map((q, idx) => `
-        <div class="rounded-2xl bg-slate-900/60 border border-white/10 p-3.5 flex flex-col gap-2.5">
+        <div class="rounded-2xl bg-slate-900/70 border border-white/10 p-4 flex flex-col gap-3">
           <div class="flex items-start justify-between gap-3">
-            <div class="text-sm font-bold text-white leading-snug">
+            <div class="text-sm font-bold text-white leading-relaxed min-w-0 break-words">
               <span class="text-sky-400 mr-1.5">#${idx + 1}</span>${escapeHtml(q.question)}
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" data-edit-id="${escapeHtml(q.id)}" class="btn-edit-q p-1.5 rounded-lg bg-slate-800 hover:bg-sky-500/25 text-sky-300 transition cursor-pointer" title="Edit Soal">
-                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" data-edit-id="${escapeHtml(q.id)}" class="btn-edit-q p-2 rounded-lg bg-slate-800 hover:bg-sky-500/25 text-sky-300 transition cursor-pointer" title="Edit Soal">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
               </button>
-              <button type="button" data-del-id="${escapeHtml(q.id)}" class="btn-del-q p-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/25 text-rose-400 transition cursor-pointer" title="Hapus Soal">
-                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <button type="button" data-del-id="${escapeHtml(q.id)}" class="btn-del-q p-2 rounded-lg bg-slate-800 hover:bg-rose-500/25 text-rose-400 transition cursor-pointer" title="Hapus Soal">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
               </button>
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-1.5 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
             ${q.options.map((opt, oi) => `
-              <div class="px-2.5 py-1.5 rounded-lg border ${oi === q.correctIndex ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200 font-bold' : 'bg-slate-950/60 border-white/5 text-slate-300'}">
-                <span class="font-extrabold mr-1">${labels[oi]}.</span>${escapeHtml(opt)}
+              <div class="px-3 py-2 rounded-xl border break-words leading-snug ${oi === q.correctIndex ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200 font-bold' : 'bg-slate-950/65 border-white/5 text-slate-300'}">
+                <span class="font-extrabold mr-1.5">${labels[oi]}.</span>${escapeHtml(opt)}
               </div>
             `).join('')}
           </div>
@@ -2266,6 +2351,11 @@
 
       document.getElementById('btn-play-again').addEventListener('click', startNewGame);
       document.getElementById('btn-end-menu').addEventListener('click', returnToMenu);
+
+      // Fullscreen toggle buttons
+      document.querySelectorAll('.btn-fullscreen').forEach(btn => {
+        btn.addEventListener('click', toggleFullscreen);
+      });
 
       // Mute toggle
       document.getElementById('btn-mute').addEventListener('click', () => {
