@@ -1,0 +1,2474 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SkyQuiz 3D — Game Pesawat Edukasi</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, textarea, select {
+      user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #071324;
+      color: #f8fafc;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      touch-action: none;
+    }
+
+    .glass-panel {
+      background: rgba(9, 20, 38, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 197, 255, 0.2);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-card {
+      background: rgba(15, 30, 54, 0.82);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(148, 197, 255, 0.22);
+      box-shadow: 0 24px 60px rgba(2, 8, 23, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .hud-glow {
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.25);
+    }
+
+    @keyframes floatPopup {
+      0% { opacity: 0; transform: translate(-50%, 16px) scale(0.75); }
+      20% { opacity: 1; transform: translate(-50%, -6px) scale(1.12); }
+      80% { opacity: 1; transform: translate(-50%, -32px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -56px) scale(0.9); }
+    }
+
+    .score-popup {
+      animation: floatPopup 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+
+    .pulse-ring {
+      animation: pulseRing 2s ease-in-out infinite;
+    }
+
+    .vignette-correct {
+      box-shadow: inset 0 0 120px rgba(16, 185, 129, 0.65);
+    }
+
+    .vignette-wrong {
+      box-shadow: inset 0 0 140px rgba(239, 68, 68, 0.78);
+    }
+
+    /* Custom scrollbar for Teacher Modal */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.38);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.6);
+    }
+
+    /* Range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(30, 58, 95, 0.8);
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #f0f9ff;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Screen Feedback Vignette -->
+  <div id="feedback-vignette" class="fixed inset-0 pointer-events-none z-10 transition-opacity duration-300 opacity-0"></div>
+
+  <!-- Floating Score Feedback Popup -->
+  <div id="feedback-popup-layer" class="fixed inset-0 pointer-events-none z-20"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== IN-GAME HUD ==================== -->
+  <div id="game-hud" class="fixed inset-0 pointer-events-none z-20 hidden flex flex-col justify-between p-3 sm:p-5">
+    <!-- Top Bar: Score, Question, Controls -->
+    <div class="w-full max-w-6xl mx-auto flex flex-col gap-2.5">
+      <!-- Top Metrics Row -->
+      <div class="flex items-center justify-between gap-2 pointer-events-auto">
+        <!-- Left: Score + Target Progress -->
+        <div class="glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-3">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-300">
+              <i data-lucide="trophy" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-sky-200/70 font-semibold leading-none">Nilai</div>
+              <div class="flex items-baseline gap-1 mt-0.5">
+                <span id="hud-score" class="text-xl sm:text-2xl font-black text-white leading-none">40</span>
+                <span id="hud-target" class="text-xs font-semibold text-sky-300/80">/ 100</span>
+              </div>
+            </div>
+          </div>
+          <div class="hidden sm:block w-24 h-2 bg-slate-800/90 rounded-full overflow-hidden border border-white/10">
+            <div id="hud-progress-bar" class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-300" style="width: 40%"></div>
+          </div>
+        </div>
+
+        <!-- Center: Consecutive Wrong Lives Indicator -->
+        <div class="glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-2.5">
+          <span class="hidden md:inline text-[11px] font-semibold uppercase tracking-wider text-slate-300">Salah Beruntun</span>
+          <div class="flex items-center gap-1.5" id="hud-wrong-pips" title="Maksimal 3 salah berturut-turut">
+            <span class="w-3.5 h-3.5 rounded-full bg-slate-700/80 border border-slate-500/50 transition-all duration-200"></span>
+            <span class="w-3.5 h-3.5 rounded-full bg-slate-700/80 border border-slate-500/50 transition-all duration-200"></span>
+            <span class="w-3.5 h-3.5 rounded-full bg-slate-700/80 border border-slate-500/50 transition-all duration-200"></span>
+          </div>
+          <span id="hud-wrong-count" class="text-xs font-bold text-slate-200">0/3</span>
+        </div>
+
+        <!-- Right: Speed Badge & Action Buttons -->
+        <div class="flex items-center gap-1.5">
+          <div class="hidden sm:flex glass-panel rounded-xl px-2.5 py-2 items-center gap-1.5 text-xs font-semibold text-sky-200">
+            <i data-lucide="gauge" class="w-3.5 h-3.5 text-sky-400"></i>
+            <span id="hud-speed">1.0x</span>
+          </div>
+          <button id="btn-mute" type="button" class="glass-panel hover:bg-slate-800/80 text-slate-200 rounded-xl p-2 transition cursor-pointer" title="Suara On/Off">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>
+          </button>
+          <button id="btn-pause" type="button" class="glass-panel hover:bg-slate-800/80 text-slate-200 rounded-xl p-2 transition cursor-pointer" title="Jeda (P / Spasi)">
+            <i data-lucide="pause" class="w-4 h-4"></i>
+          </button>
+          <button id="btn-hud-teacher" type="button" class="glass-panel hover:bg-sky-500/30 text-sky-200 rounded-xl px-2.5 py-2 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer" title="Panel Guru">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Guru</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Question Banner (Top Center) -->
+      <div class="w-full max-w-3xl mx-auto glass-panel hud-glow rounded-2xl px-4 py-3 sm:px-6 sm:py-3.5 text-center border-sky-400/35">
+        <div class="flex items-center justify-center gap-2 mb-1">
+          <span id="hud-q-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-sky-500/25 text-sky-300 border border-sky-400/30">Soal #1</span>
+          <span id="hud-lock-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Target: A</span>
+          <span id="hud-distance" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800/70 text-slate-300">120m</span>
+        </div>
+        <h2 id="hud-question-text" class="text-sm sm:text-lg md:text-xl font-extrabold text-white leading-snug tracking-tight">
+          Memuat pertanyaan...
+        </h2>
+      </div>
+    </div>
+
+    <!-- Bottom Controls & 2x2 Quick Pilot Pad (Great for Touch/Mobile & Quick Aim) -->
+    <div class="w-full max-w-6xl mx-auto flex items-end justify-between gap-3">
+      <!-- Flight Hint -->
+      <div class="hidden sm:flex glass-panel rounded-xl px-3 py-2 items-center gap-2 text-xs text-slate-300">
+        <i data-lucide="navigation" class="w-3.5 h-3.5 text-sky-400"></i>
+        <span>Kendali: <strong class="text-white">WASD / Panah</strong>, geser layar, atau pilih target <strong class="text-white">A–D</strong></span>
+      </div>
+
+      <!-- 2x2 Quadrant Autopilot / Touch Pad -->
+      <div class="pointer-events-auto ml-auto glass-panel rounded-2xl p-2 flex flex-col gap-1.5">
+        <div class="text-[10px] text-center uppercase tracking-wider text-sky-300/80 font-bold">Arahkan Pesawat (2×2)</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" data-quad="0" class="quad-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-sky-500/25 hover:bg-sky-500/45 border border-sky-400/40 text-sky-100 transition cursor-pointer min-w-[68px]">↖ A</button>
+          <button type="button" data-quad="1" class="quad-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-500/25 hover:bg-indigo-500/45 border border-indigo-400/40 text-indigo-100 transition cursor-pointer min-w-[68px]">B ↗</button>
+          <button type="button" data-quad="2" class="quad-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500/25 hover:bg-amber-500/45 border border-amber-400/40 text-amber-100 transition cursor-pointer min-w-[68px]">↙ C</button>
+          <button type="button" data-quad="3" class="quad-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-rose-500/25 hover:bg-rose-500/45 border border-rose-400/40 text-rose-100 transition cursor-pointer min-w-[68px]">D ↘</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN MENU OVERLAY ==================== -->
+  <div id="menu-overlay" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/35 backdrop-blur-[2px]">
+    <div class="glass-card rounded-3xl max-w-xl w-full p-6 sm:p-8 text-center relative overflow-hidden">
+      <div class="absolute -top-24 -right-24 w-56 h-56 bg-sky-500/20 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-24 -left-24 w-56 h-56 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="relative z-10">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-sky-500/20 border border-sky-400/35 text-sky-300 text-xs font-bold tracking-wide uppercase mb-4">
+          <i data-lucide="plane" class="w-3.5 h-3.5"></i>
+          Simulasi Kuis Penerbangan 3D
+        </div>
+
+        <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white mb-2">
+          SkyQuiz <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-emerald-300">3D</span>
+        </h1>
+        <p class="text-slate-300 text-sm sm:text-base max-w-md mx-auto mb-6 leading-relaxed">
+          Kemudikan pesawat jet melaju ke depan dan tabrak tembok jawaban <strong class="text-white">2×2</strong> yang benar di angkasa!
+        </p>
+
+        <!-- Quick Rules Summary -->
+        <div class="grid grid-cols-3 gap-2.5 mb-6 text-left">
+          <div class="rounded-2xl bg-slate-900/65 border border-white/10 p-3">
+            <div class="text-emerald-400 text-xs font-bold flex items-center gap-1 mb-0.5">
+              <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Benar / Salah
+            </div>
+            <div id="menu-points-info" class="text-white font-extrabold text-sm">+10 / -10</div>
+          </div>
+          <div class="rounded-2xl bg-slate-900/65 border border-white/10 p-3">
+            <div class="text-sky-400 text-xs font-bold flex items-center gap-1 mb-0.5">
+              <i data-lucide="flag" class="w-3.5 h-3.5"></i> Target Menang
+            </div>
+            <div id="menu-target-info" class="text-white font-extrabold text-sm">Nilai 100</div>
+          </div>
+          <div class="rounded-2xl bg-slate-900/65 border border-white/10 p-3">
+            <div class="text-rose-400 text-xs font-bold flex items-center gap-1 mb-0.5">
+              <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> Batas Kalah
+            </div>
+            <div class="text-white font-extrabold text-sm">3× Salah / ≤ 0</div>
+          </div>
+        </div>
+
+        <!-- Primary Actions -->
+        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+          <button id="btn-start-game" type="button" class="pulse-ring flex-1 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-400 hover:from-sky-400 hover:to-cyan-300 text-slate-950 font-black text-base shadow-lg shadow-sky-500/30 flex items-center justify-center gap-2 transition cursor-pointer">
+            <i data-lucide="play" class="w-5 h-5 fill-current"></i>
+            Mulai Terbang
+          </button>
+          <button id="btn-open-teacher" type="button" class="flex-1 py-3.5 px-6 rounded-2xl bg-slate-800/90 hover:bg-slate-700/90 text-white font-bold text-base border border-sky-400/30 flex items-center justify-center gap-2 transition cursor-pointer">
+            <i data-lucide="graduation-cap" class="w-5 h-5 text-sky-400"></i>
+            Mode Guru
+          </button>
+        </div>
+
+        <div class="mt-4 flex items-center justify-center gap-4 text-xs text-slate-400">
+          <span id="menu-q-count" class="flex items-center gap-1">
+            <i data-lucide="database" class="w-3.5 h-3.5 text-sky-400"></i> 12 Soal Tersedia
+          </span>
+          <span>•</span>
+          <span id="menu-speed-info" class="flex items-center gap-1">
+            <i data-lucide="wind" class="w-3.5 h-3.5 text-cyan-400"></i> Kecepatan 1.0×
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PAUSE OVERLAY ==================== -->
+  <div id="pause-overlay" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="glass-card rounded-3xl max-w-sm w-full p-6 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center mx-auto mb-3 text-sky-300">
+        <i data-lucide="pause" class="w-6 h-6"></i>
+      </div>
+      <h2 class="text-2xl font-black text-white mb-1">Penerbangan Dijeda</h2>
+      <p class="text-sm text-slate-300 mb-5">Atur ulang posisi atau lanjutkan misi kuis udara Anda.</p>
+      <div class="flex flex-col gap-2.5">
+        <button id="btn-resume" type="button" class="w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold transition cursor-pointer">Lanjutkan Terbang</button>
+        <button id="btn-pause-restart" type="button" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold border border-white/10 transition cursor-pointer">Ulangi dari Awal</button>
+        <button id="btn-pause-menu" type="button" class="w-full py-2.5 rounded-xl bg-transparent hover:bg-white/5 text-slate-300 font-semibold transition cursor-pointer">Kembali ke Menu Utama</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GAME OVER / VICTORY OVERLAY ==================== -->
+  <div id="end-overlay" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-slate-950/65 backdrop-blur-md">
+    <div class="glass-card rounded-3xl max-w-md w-full p-6 sm:p-7 text-center relative overflow-hidden">
+      <div id="end-icon-wrap" class="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4">
+        <i id="end-icon" data-lucide="trophy" class="w-8 h-8"></i>
+      </div>
+      <div id="end-badge" class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-2">MISI SELESAI</div>
+      <h2 id="end-title" class="text-2xl sm:text-3xl font-black text-white mb-1.5">Luar Biasa!</h2>
+      <p id="end-reason" class="text-sm text-slate-300 mb-5">Anda berhasil mencapai nilai target 100!</p>
+
+      <div class="grid grid-cols-2 gap-2.5 mb-6">
+        <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-3">
+          <div class="text-[11px] text-slate-400 font-semibold uppercase">Skor Akhir</div>
+          <div id="end-stat-score" class="text-2xl font-black text-sky-400 mt-0.5">100</div>
+        </div>
+        <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-3">
+          <div class="text-[11px] text-slate-400 font-semibold uppercase">Akurasi</div>
+          <div id="end-stat-accuracy" class="text-2xl font-black text-emerald-400 mt-0.5">100%</div>
+        </div>
+        <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-3">
+          <div class="text-[11px] text-slate-400 font-semibold uppercase">Jawaban Benar</div>
+          <div id="end-stat-correct" class="text-xl font-extrabold text-white mt-0.5">6</div>
+        </div>
+        <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-3">
+          <div class="text-[11px] text-slate-400 font-semibold uppercase">Jawaban Salah</div>
+          <div id="end-stat-wrong" class="text-xl font-extrabold text-rose-400 mt-0.5">0</div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <button id="btn-play-again" type="button" class="flex-1 py-3 px-5 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-400 hover:from-sky-400 hover:to-cyan-300 text-slate-950 font-black transition cursor-pointer flex items-center justify-center gap-2">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Main Lagi
+        </button>
+        <button id="btn-end-menu" type="button" class="flex-1 py-3 px-5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold border border-white/10 transition cursor-pointer">
+          Menu Utama
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TEACHER PANEL MODAL ==================== -->
+  <div id="teacher-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-2 sm:p-4 bg-slate-950/75 backdrop-blur-md">
+    <div class="glass-card rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3 bg-slate-900/50">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/35 flex items-center justify-center text-sky-300">
+            <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-white leading-tight">Panel Guru — SkyQuiz 3D</h2>
+            <p class="text-xs text-slate-400">Kelola bank soal, atur poin & kecepatan pesawat, serta backup/restore JSON</p>
+          </div>
+        </div>
+        <button id="btn-close-teacher" type="button" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer" title="Tutup">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Modal Tabs -->
+      <div class="px-5 pt-3 pb-0 border-b border-white/10 flex gap-1.5 overflow-x-auto bg-slate-900/30">
+        <button type="button" data-tab="questions" class="teacher-tab px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 border-sky-400 text-sky-300 bg-sky-500/10 flex items-center gap-2 whitespace-nowrap cursor-pointer">
+          <i data-lucide="list-checks" class="w-4 h-4"></i> Bank Soal (<span id="tab-q-count">12</span>)
+        </button>
+        <button type="button" data-tab="settings" class="teacher-tab px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2 whitespace-nowrap cursor-pointer">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i> Pengaturan Poin & Pesawat
+        </button>
+        <button type="button" data-tab="json" class="teacher-tab px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2 whitespace-nowrap cursor-pointer">
+          <i data-lucide="file-json" class="w-4 h-4"></i> Backup & Restore JSON
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="flex-1 overflow-y-auto custom-scroll p-5">
+
+        <!-- TAB 1: BANK SOAL -->
+        <div id="tab-panel-questions" class="space-y-5">
+          <!-- Add / Edit Form -->
+          <form id="question-form" class="rounded-2xl bg-slate-900/70 border border-sky-400/25 p-4 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <h3 id="form-title" class="text-sm font-extrabold text-sky-300 flex items-center gap-2">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i> Tambah Soal Baru
+              </h3>
+              <button id="btn-cancel-edit" type="button" class="hidden text-xs font-semibold text-slate-400 hover:text-white cursor-pointer">Batal Edit</button>
+            </div>
+            <input type="hidden" id="q-edit-id" value="" />
+            <div>
+              <label for="q-input-text" class="block text-xs font-semibold text-slate-300 mb-1">Pertanyaan</label>
+              <input id="q-input-text" type="text" required placeholder="Contoh: Ibu kota negara Indonesia adalah..." class="w-full rounded-xl bg-slate-950/80 border border-slate-700 focus:border-sky-400 focus:outline-none px-3.5 py-2.5 text-sm text-white placeholder-slate-500" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label for="q-opt-0" class="block text-xs font-semibold text-sky-300 mb-1">Opsi A (Kiri Atas)</label>
+                <input id="q-opt-0" type="text" required placeholder="Jawaban A" class="w-full rounded-xl bg-slate-950/80 border border-slate-700 focus:border-sky-400 focus:outline-none px-3 py-2 text-sm text-white placeholder-slate-500" />
+              </div>
+              <div>
+                <label for="q-opt-1" class="block text-xs font-semibold text-indigo-300 mb-1">Opsi B (Kanan Atas)</label>
+                <input id="q-opt-1" type="text" required placeholder="Jawaban B" class="w-full rounded-xl bg-slate-950/80 border border-indigo-400 focus:outline-none px-3 py-2 text-sm text-white placeholder-slate-500" />
+              </div>
+              <div>
+                <label for="q-opt-2" class="block text-xs font-semibold text-amber-300 mb-1">Opsi C (Kiri Bawah)</label>
+                <input id="q-opt-2" type="text" required placeholder="Jawaban C" class="w-full rounded-xl bg-slate-950/80 border border-amber-400 focus:outline-none px-3 py-2 text-sm text-white placeholder-slate-500" />
+              </div>
+              <div>
+                <label for="q-opt-3" class="block text-xs font-semibold text-rose-300 mb-1">Opsi D (Kanan Bawah)</label>
+                <input id="q-opt-3" type="text" required placeholder="Jawaban D" class="w-full rounded-xl bg-slate-950/80 border border-rose-400 focus:outline-none px-3 py-2 text-sm text-white placeholder-slate-500" />
+              </div>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-semibold text-slate-300">Jawaban Benar:</span>
+                <div class="flex gap-1.5" id="correct-selector">
+                  <label class="cursor-pointer"><input type="radio" name="correctIdx" value="0" checked class="sr-only peer" /><span class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-300 border border-slate-700 peer-checked:bg-emerald-500 peer-checked:text-slate-950 peer-checked:border-emerald-400 transition inline-block">A</span></label>
+                  <label class="cursor-pointer"><input type="radio" name="correctIdx" value="1" class="sr-only peer" /><span class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-300 border border-slate-700 peer-checked:bg-emerald-500 peer-checked:text-slate-950 peer-checked:border-emerald-400 transition inline-block">B</span></label>
+                  <label class="cursor-pointer"><input type="radio" name="correctIdx" value="2" class="sr-only peer" /><span class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-300 border border-slate-700 peer-checked:bg-emerald-500 peer-checked:text-slate-950 peer-checked:border-emerald-400 transition inline-block">C</span></label>
+                  <label class="cursor-pointer"><input type="radio" name="correctIdx" value="3" class="sr-only peer" /><span class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-slate-300 border border-slate-700 peer-checked:bg-emerald-500 peer-checked:text-slate-950 peer-checked:border-emerald-400 transition inline-block">D</span></label>
+                </div>
+              </div>
+              <button type="submit" id="btn-save-question" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="save" class="w-4 h-4"></i> Simpan Soal
+              </button>
+            </div>
+          </form>
+
+          <!-- Search & Reset -->
+          <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="q-search" type="text" placeholder="Cari soal..." class="w-full rounded-xl bg-slate-900/70 border border-slate-700 focus:border-sky-400 focus:outline-none pl-10 pr-3.5 py-2 text-sm text-white placeholder-slate-500" />
+            </div>
+            <button id="btn-reset-default" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-white/10 flex items-center justify-center gap-1.5 transition cursor-pointer">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Muat Soal Default
+            </button>
+          </div>
+
+          <!-- Question List -->
+          <div id="question-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- TAB 2: PENGATURAN POIN & PESAWAT -->
+        <div id="tab-panel-settings" class="hidden space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="rounded-2xl bg-slate-900/70 border border-white/10 p-4">
+              <label for="set-correct-pts" class="block text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1">Poin Jawaban Benar (+)</label>
+              <p class="text-xs text-slate-400 mb-2.5">Nilai yang ditambahkan setiap kali pesawat menabrak jawaban benar.</p>
+              <input id="set-correct-pts" type="number" min="1" max="100" value="10" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-400 focus:outline-none px-3.5 py-2.5 text-base font-bold text-white" />
+            </div>
+
+            <div class="rounded-2xl bg-slate-900/70 border border-white/10 p-4">
+              <label for="set-wrong-pts" class="block text-xs font-bold uppercase tracking-wider text-rose-400 mb-1">Pengurangan Jawaban Salah (-)</label>
+              <p class="text-xs text-slate-400 mb-2.5">Nilai yang dikurangi setiap kali pesawat menabrak jawaban salah.</p>
+              <input id="set-wrong-pts" type="number" min="1" max="100" value="10" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-rose-400 focus:outline-none px-3.5 py-2.5 text-base font-bold text-white" />
+            </div>
+
+            <div class="rounded-2xl bg-slate-900/70 border border-white/10 p-4">
+              <label for="set-start-score" class="block text-xs font-bold uppercase tracking-wider text-sky-400 mb-1">Skor Awal Pemain</label>
+              <p class="text-xs text-slate-400 mb-2.5">Nilai awal saat mulai terbang (harus di atas 0 agar tidak langsung kalah).</p>
+              <input id="set-start-score" type="number" min="5" max="90" value="40" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-sky-400 focus:outline-none px-3.5 py-2.5 text-base font-bold text-white" />
+            </div>
+
+            <div class="rounded-2xl bg-slate-900/70 border border-white/10 p-4">
+              <label for="set-target-score" class="block text-xs font-bold uppercase tracking-wider text-amber-400 mb-1">Target Nilai Menang</label>
+              <p class="text-xs text-slate-400 mb-2.5">Permainan selesai (Menang) jika nilai mencapai atau melewati angka ini.</p>
+              <input id="set-target-score" type="number" min="20" max="500" value="100" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none px-3.5 py-2.5 text-base font-bold text-white" />
+            </div>
+          </div>
+
+          <!-- Plane Speed Control -->
+          <div class="rounded-2xl bg-slate-900/70 border border-sky-400/25 p-5">
+            <div class="flex items-center justify-between mb-2">
+              <div>
+                <label for="set-speed" class="text-sm font-extrabold text-white flex items-center gap-2">
+                  <i data-lucide="gauge" class="w-4 h-4 text-sky-400"></i> Kecepatan Pesawat
+                </label>
+                <p class="text-xs text-slate-400 mt-0.5">Atur kecepatan laju pesawat sesuai jenjang usia siswa.</p>
+              </div>
+              <div class="text-right">
+                <span id="set-speed-val" class="text-lg font-black text-sky-300">1.0×</span>
+                <div id="set-speed-label" class="text-[11px] font-semibold text-cyan-300">Normal</div>
+              </div>
+            </div>
+            <input id="set-speed" type="range" min="0.5" max="2.5" step="0.1" value="1.0" class="w-full mt-2" />
+            <div class="flex justify-between text-[11px] text-slate-400 mt-1.5 font-medium">
+              <span>0.5× (Santai)</span>
+              <span>1.0× (Normal)</span>
+              <span>1.8× (Cepat)</span>
+              <span>2.5× (Supersonik)</span>
+            </div>
+          </div>
+
+          <!-- Toggles -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label class="rounded-2xl bg-slate-900/70 border border-white/10 p-4 flex items-center justify-between cursor-pointer">
+              <div>
+                <div class="text-sm font-bold text-white">Acak Urutan Soal</div>
+                <div class="text-xs text-slate-400">Tampilkan soal secara acak setiap sesi</div>
+              </div>
+              <input id="set-shuffle" type="checkbox" checked class="w-5 h-5 accent-sky-400 cursor-pointer" />
+            </label>
+            <label class="rounded-2xl bg-slate-900/70 border border-white/10 p-4 flex items-center justify-between cursor-pointer">
+              <div>
+                <div class="text-sm font-bold text-white">Efek Suara Mesin & Kuis</div>
+                <div class="text-xs text-slate-400">Suara jet 3D, efek tabrakan & notifikasi</div>
+              </div>
+              <input id="set-sound" type="checkbox" checked class="w-5 h-5 accent-sky-400 cursor-pointer" />
+            </label>
+          </div>
+
+          <div class="flex justify-end">
+            <button id="btn-save-settings" type="button" class="px-6 py-3 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-400 hover:from-sky-400 hover:to-cyan-300 text-slate-950 font-black text-sm flex items-center gap-2 transition cursor-pointer">
+              <i data-lucide="check" class="w-4 h-4"></i> Simpan Pengaturan
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 3: BACKUP & RESTORE JSON -->
+        <div id="tab-panel-json" class="hidden space-y-5">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Backup Card -->
+            <div class="rounded-2xl bg-slate-900/75 border border-sky-400/25 p-5 flex flex-col justify-between gap-4">
+              <div>
+                <div class="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-300 flex items-center justify-center mb-3">
+                  <i data-lucide="download" class="w-5 h-5"></i>
+                </div>
+                <h3 class="text-base font-extrabold text-white mb-1">Backup Data (Export JSON)</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                  Unduh seluruh bank soal, opsi jawaban, pengaturan poin, dan kecepatan pesawat ke dalam satu file <code class="text-sky-300">.json</code> untuk disimpan atau dibagikan ke guru lain.
+                </p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button id="btn-export-json" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+                  <i data-lucide="download" class="w-4 h-4"></i> Unduh File JSON
+                </button>
+                <button id="btn-copy-json" type="button" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs sm:text-sm border border-white/10 flex items-center justify-center gap-1.5 transition cursor-pointer">
+                  <i data-lucide="copy" class="w-4 h-4"></i> Salin
+                </button>
+              </div>
+            </div>
+
+            <!-- Restore Card -->
+            <div class="rounded-2xl bg-slate-900/75 border border-emerald-400/25 p-5 flex flex-col justify-between gap-4">
+              <div>
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center mb-3">
+                  <i data-lucide="upload" class="w-5 h-5"></i>
+                </div>
+                <h3 class="text-base font-extrabold text-white mb-1">Restore Data (Import JSON)</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                  Pulihkan soal dan pengaturan dari file backup <code class="text-emerald-300">.json</code> yang pernah Anda unduh sebelumnya.
+                </p>
+              </div>
+              <div>
+                <input id="input-import-file" type="file" accept=".json,application/json" class="hidden" />
+                <button id="btn-import-file" type="button" class="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+                  <i data-lucide="folder-up" class="w-4 h-4"></i> Pilih File JSON untuk Restore
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Paste JSON Fallback / Inspector -->
+          <div class="rounded-2xl bg-slate-900/70 border border-white/10 p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <label for="json-textarea" class="text-xs font-bold uppercase tracking-wider text-slate-300">Pratinjau / Tempel JSON Langsung</label>
+              <button id="btn-restore-text" type="button" class="px-3.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-400/30 text-xs font-bold transition cursor-pointer">
+                Terapkan JSON dari Teks
+              </button>
+            </div>
+            <textarea id="json-textarea" rows="7" spellcheck="false" class="w-full rounded-xl bg-slate-950/90 border border-slate-700 focus:border-sky-400 focus:outline-none p-3 font-mono text-xs text-sky-200 custom-scroll"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-5 py-3.5 border-t border-white/10 bg-slate-900/50 flex items-center justify-between">
+        <span class="text-xs text-slate-400">Perubahan otomatis tersimpan di perangkat ini.</span>
+        <button id="btn-apply-and-play" type="button" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs sm:text-sm flex items-center gap-1.5 transition cursor-pointer">
+          <i data-lucide="play" class="w-4 h-4 fill-current"></i> Mulai Main Sekarang
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DEFAULT DATA & PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY = 'skyquiz_3d_data_v1';
+
+    const DEFAULT_SETTINGS = {
+      correctPoints: 10,
+      wrongPenalty: 10,
+      startScore: 40,
+      targetScore: 100,
+      planeSpeed: 1.0,
+      shuffle: true,
+      sound: true
+    };
+
+    const DEFAULT_QUESTIONS = [
+      {
+        id: 'q1',
+        question: 'Planet terbesar di dalam Tata Surya kita adalah...',
+        options: ['Jupiter', 'Saturnus', 'Neptunus', 'Mars'],
+        correctIndex: 0
+      },
+      {
+        id: 'q2',
+        question: 'Hasil dari 12 × 8 - 16 adalah...',
+        options: ['72', '80', '84', '96'],
+        correctIndex: 1
+      },
+      {
+        id: 'q3',
+        question: 'Gas utama yang kita hirup untuk bernapas adalah...',
+        options: ['Karbon Dioksida', 'Hidrogen', 'Oksigen', 'Helium'],
+        correctIndex: 2
+      },
+      {
+        id: 'q4',
+        question: 'Gunung tertinggi di Indonesia adalah...',
+        options: ['Gunung Semeru', 'Gunung Rinjani', 'Gunung Kerinci', 'Puncak Jaya'],
+        correctIndex: 3
+      },
+      {
+        id: 'q5',
+        question: 'Proses tumbuhan membuat makanan dengan cahaya matahari disebut...',
+        options: ['Fotosintesis', 'Respirasi', 'Evaporasi', 'Fermentasi'],
+        correctIndex: 0
+      },
+      {
+        id: 'q6',
+        question: 'Berapa jumlah provinsi di Pulau Jawa (termasuk DKI & DIY)?',
+        options: ['4 Provinsi', '5 Provinsi', '6 Provinsi', '7 Provinsi'],
+        correctIndex: 2
+      },
+      {
+        id: 'q7',
+        question: 'Satuan internasional (SI) untuk mengukur gaya adalah...',
+        options: ['Joule', 'Newton', 'Watt', 'Pascal'],
+        correctIndex: 1
+      },
+      {
+        id: 'q8',
+        question: 'Hewan mamalia yang mampu terbang aktif adalah...',
+        options: ['Burung Elang', 'Kupu-kupu', 'Tupai Terbang', 'Kelelawar'],
+        correctIndex: 3
+      },
+      {
+        id: 'q9',
+        question: 'Akar kuadrat dari 144 adalah...',
+        options: ['11', '12', '13', '14'],
+        correctIndex: 1
+      },
+      {
+        id: 'q10',
+        question: 'Candi Borobudur terletak di provinsi...',
+        options: ['Jawa Tengah', 'Jawa Timur', 'Jawa Barat', 'Bali'],
+        correctIndex: 0
+      },
+      {
+        id: 'q11',
+        question: 'Bagian pesawat yang menghasilkan gaya angkat utama adalah...',
+        options: ['Roda Pendarat', 'Sayap (Wing)', 'Antena Radar', 'Kabin Penumpang'],
+        correctIndex: 1
+      },
+      {
+        id: 'q12',
+        question: 'Air mendidih pada tekanan normal di suhu...',
+        options: ['80 °C', '90 °C', '100 °C', '120 °C'],
+        correctIndex: 2
+      }
+    ];
+
+    let appData = {
+      settings: { ...DEFAULT_SETTINGS },
+      questions: DEFAULT_QUESTIONS.map(q => ({ ...q, options: [...q.options] }))
+    };
+
+    function loadSavedData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.settings && Array.isArray(parsed.questions) && parsed.questions.length > 0) {
+          appData.settings = { ...DEFAULT_SETTINGS, ...parsed.settings };
+          appData.questions = parsed.questions;
+        }
+      } catch (err) {
+        // Fallback silently to defaults if storage unavailable
+      }
+    }
+
+    function persistData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } catch (err) {
+        // Storage blocked in sandbox
+      }
+      refreshMenuSummary();
+      refreshJsonPreview();
+    }
+
+    // =========================================================================
+    // 2. SYNTHESIZED WEB AUDIO ENGINE (NO EXTERNAL FILES)
+    // =========================================================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.engineGain = null;
+        this.engineOsc = null;
+        this.engineFilter = null;
+        this.initialized = false;
+      }
+
+      init() {
+        if (this.initialized) {
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return;
+        }
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+
+          // Subtle jet turbine hum
+          this.engineOsc = this.ctx.createOscillator();
+          this.engineOsc.type = 'sawtooth';
+          this.engineOsc.frequency.value = 68;
+
+          this.engineFilter = this.ctx.createBiquadFilter();
+          this.engineFilter.type = 'lowpass';
+          this.engineFilter.frequency.value = 180;
+
+          this.engineGain = this.ctx.createGain();
+          this.engineGain.gain.value = 0;
+
+          this.engineOsc.connect(this.engineFilter);
+          this.engineFilter.connect(this.engineGain);
+          this.engineGain.connect(this.ctx.destination);
+          this.engineOsc.start();
+          this.initialized = true;
+        } catch (e) {
+          // Ignore audio init errors
+        }
+      }
+
+      setEngineActive(active, speedFactor = 1.0) {
+        if (!this.initialized || !this.ctx || !this.engineGain) return;
+        const now = this.ctx.currentTime;
+        const targetGain = (active && appData.settings.sound) ? 0.035 : 0;
+        this.engineGain.gain.setTargetAtTime(targetGain, now, 0.15);
+        this.engineOsc.frequency.setTargetAtTime(58 + speedFactor * 26, now, 0.2);
+        this.engineFilter.frequency.setTargetAtTime(140 + speedFactor * 90, now, 0.2);
+      }
+
+      playTone(freq, type, duration, gainVal = 0.14, delay = 0) {
+        if (!appData.settings.sound) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      playCorrect() {
+        this.playTone(523.25, 'triangle', 0.18, 0.16, 0);
+        this.playTone(659.25, 'triangle', 0.22, 0.16, 0.08);
+        this.playTone(783.99, 'sine', 0.35, 0.18, 0.16);
+      }
+
+      playWrong() {
+        this.playTone(185, 'sawtooth', 0.25, 0.15, 0);
+        this.playTone(135, 'sawtooth', 0.38, 0.16, 0.12);
+      }
+
+      playVictory() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, idx) => this.playTone(n, 'triangle', 0.36, 0.16, idx * 0.1));
+      }
+
+      playGameOver() {
+        const notes = [330, 293.66, 246.94, 196];
+        notes.forEach((n, idx) => this.playTone(n, 'sawtooth', 0.32, 0.12, idx * 0.13));
+      }
+
+      playClick() {
+        this.playTone(620, 'sine', 0.07, 0.08, 0);
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // =========================================================================
+    // 3. THREE.JS 3D SCENE — REALISTIC MODERN JET, SKY, OCEAN & 2x2 WALLS
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    let scene, camera, renderer;
+    let planeGroup, leftAfterburner, rightAfterburner, navLightL, navLightR, enginePointLight;
+    let oceanMesh, skyMesh;
+    const clouds = [];
+    const mountains = [];
+    const speedLines = [];
+    const debrisParticles = [];
+    const exhaustParticles = [];
+
+    // Corridor layout constants for the 2x2 wall grid
+    // Row 0 = Top (Y = +3.3), Row 1 = Bottom (Y = -2.3)
+    // Col 0 = Left (X = -5.6), Col 1 = Right (X = +5.6)
+    const WALL_POSITIONS = [
+      { x: -5.6, y: 3.3, label: 'A', color: '#38bdf8', glow: 0x38bdf8 }, // Top-Left
+      { x:  5.6, y: 3.3, label: 'B', color: '#818cf8', glow: 0x818cf8 }, // Top-Right
+      { x: -5.6, y: -2.3, label: 'C', color: '#fbbf24', glow: 0xfbbf24 }, // Bottom-Left
+      { x:  5.6, y: -2.3, label: 'D', color: '#fb7185', glow: 0xfb7185 }  // Bottom-Right
+    ];
+    const WALL_WIDTH = 10.2;
+    const WALL_HEIGHT = 5.0;
+    const WALL_SPAWN_Z = -175;
+    const PLANE_Z = 0;
+
+    let wallGroup = null;
+    let wallCards = []; // 4 barrier meshes
+
+    function initThree() {
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x8cc8ef, 0.0044);
+
+      const width = container.clientWidth || window.innerWidth;
+      const height = container.clientHeight || window.innerHeight;
+
+      camera = new THREE.PerspectiveCamera(58, width / height, 0.5, 900);
+      camera.position.set(0, 3.8, 16.5);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      // Lighting: Realistic Daylight Sky + Sun
+      const hemiLight = new THREE.HemisphereLight(0xdbf0ff, 0x1d4e89, 0.95);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfff5e0, 1.65);
+      sunLight.position.set(60, 110, 45);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 1024;
+      sunLight.shadow.mapSize.height = 1024;
+      scene.add(sunLight);
+
+      const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.65);
+      rimLight.position.set(-40, 20, -60);
+      scene.add(rimLight);
+
+      buildSkyDome();
+      buildOceanAndTerrain();
+      buildClouds();
+      buildSpeedLines();
+      buildRealisticJet();
+
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    function onWindowResize() {
+      const width = container.clientWidth || window.innerWidth;
+      const height = container.clientHeight || window.innerHeight;
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+    }
+
+    function buildSkyDome() {
+      const skyGeo = new THREE.SphereGeometry(520, 32, 24);
+      const skyMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: {
+          topColor: { value: new THREE.Color(0x0b3b75) },
+          midColor: { value: new THREE.Color(0x3b96dc) },
+          bottomColor: { value: new THREE.Color(0xcceeff) },
+          sunDir: { value: new THREE.Vector3(0.35, 0.42, -0.84).normalize() }
+        },
+        vertexShader: `
+          varying vec3 vWorldPos;
+          void main() {
+            vec4 worldPos = modelMatrix * vec4(position, 1.0);
+            vWorldPos = worldPos.xyz;
+            gl_Position = projectionMatrix * viewMatrix * worldPos;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 topColor;
+          uniform vec3 midColor;
+          uniform vec3 bottomColor;
+          uniform vec3 sunDir;
+          varying vec3 vWorldPos;
+          void main() {
+            vec3 dir = normalize(vWorldPos);
+            float h = clamp(dir.y, 0.0, 1.0);
+            vec3 col = mix(bottomColor, midColor, smoothstep(0.0, 0.25, h));
+            col = mix(col, topColor, smoothstep(0.22, 0.85, h));
+            float sunAmt = max(dot(dir, sunDir), 0.0);
+            col += vec3(1.0, 0.92, 0.72) * pow(sunAmt, 24.0) * 0.45;
+            col += vec3(1.0, 0.98, 0.90) * pow(sunAmt, 260.0) * 0.95;
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      });
+      skyMesh = new THREE.Mesh(skyGeo, skyMat);
+      scene.add(skyMesh);
+    }
+
+    function buildOceanAndTerrain() {
+      // Shimmering ocean surface far below
+      const oceanCanvas = document.createElement('canvas');
+      oceanCanvas.width = 256;
+      oceanCanvas.height = 256;
+      const octx = oceanCanvas.getContext('2d');
+      octx.fillStyle = '#0c4a7a';
+      octx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 650; i++) {
+        const x = Math.random() * 256;
+        const y = Math.random() * 256;
+        const w = 10 + Math.random() * 30;
+        octx.fillStyle = i % 2 === 0 ? 'rgba(56, 189, 248, 0.14)' : 'rgba(6, 36, 66, 0.22)';
+        octx.fillRect(x, y, w, 2);
+      }
+      const oceanTex = new THREE.CanvasTexture(oceanCanvas);
+      oceanTex.wrapS = THREE.RepeatWrapping;
+      oceanTex.wrapT = THREE.RepeatWrapping;
+      oceanTex.repeat.set(28, 28);
+
+      const oceanGeo = new THREE.PlaneGeometry(900, 900, 1, 1);
+      const oceanMat = new THREE.MeshStandardMaterial({
+        map: oceanTex,
+        color: 0x0e5d96,
+        roughness: 0.28,
+        metalness: 0.35
+      });
+      oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+      oceanMesh.rotation.x = -Math.PI / 2;
+      oceanMesh.position.y = -34;
+      scene.add(oceanMesh);
+
+      // Distant coastal islands / mountain silhouettes on left and right sides
+      const mtnMat = new THREE.MeshStandardMaterial({
+        color: 0x26596e,
+        roughness: 0.88,
+        metalness: 0.05,
+        flatShading: true
+      });
+      const snowMat = new THREE.MeshStandardMaterial({
+        color: 0xdbeafe,
+        roughness: 0.7,
+        flatShading: true
+      });
+
+      for (let i = 0; i < 22; i++) {
+        const mGroup = new THREE.Group();
+        const side = i % 2 === 0 ? -1 : 1;
+        const radius = 16 + Math.random() * 24;
+        const height = 18 + Math.random() * 34;
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(radius, height, 6), mtnMat);
+        cone.position.y = height / 2;
+        mGroup.add(cone);
+
+        if (height > 32) {
+          const cap = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.34, height * 0.34, 6), snowMat);
+          cap.position.y = height * 0.84;
+          mGroup.add(cap);
+        }
+
+        mGroup.position.set(
+          side * (55 + Math.random() * 110),
+          -34,
+          -i * 22 + 30
+        );
+        scene.add(mGroup);
+        mountains.push(mGroup);
+      }
+    }
+
+    function buildClouds() {
+      const cloudMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.92,
+        metalness: 0.0,
+        transparent: true,
+        opacity: 0.86
+      });
+
+      const puffGeo = new THREE.SphereGeometry(1, 10, 10);
+
+      for (let i = 0; i < 34; i++) {
+        const cGroup = new THREE.Group();
+        const puffs = 3 + Math.floor(Math.random() * 4);
+        for (let p = 0; p < puffs; p++) {
+          const mesh = new THREE.Mesh(puffGeo, cloudMat);
+          const s = 3.2 + Math.random() * 4.5;
+          mesh.scale.set(s * 1.45, s * 0.65, s * 1.05);
+          mesh.position.set(
+            (p - puffs / 2) * 3.8 + (Math.random() - 0.5) * 2,
+            (Math.random() - 0.5) * 1.6,
+            (Math.random() - 0.5) * 2.4
+          );
+          cGroup.add(mesh);
+        }
+
+        // Keep central flight corridor clear so clouds frame the sky nicely
+        let cx = (Math.random() - 0.5) * 190;
+        let cy = -14 + Math.random() * 48;
+        if (Math.abs(cx) < 20 && cy > -10 && cy < 13) {
+          cx = cx < 0 ? -24 - Math.random() * 35 : 24 + Math.random() * 35;
+        }
+        cGroup.position.set(cx, cy, -Math.random() * 360 + 20);
+        scene.add(cGroup);
+        clouds.push(cGroup);
+      }
+    }
+
+    function buildSpeedLines() {
+      const lineGeo = new THREE.BoxGeometry(0.05, 0.05, 6.5);
+      const lineMat = new THREE.MeshBasicMaterial({
+        color: 0xe0f2fe,
+        transparent: true,
+        opacity: 0.35
+      });
+
+      for (let i = 0; i < 28; i++) {
+        const line = new THREE.Mesh(lineGeo, lineMat);
+        const angle = Math.random() * Math.PI * 2;
+        const rad = 11 + Math.random() * 14;
+        line.position.set(Math.cos(angle) * rad, Math.sin(angle) * rad * 0.65 + 1, -Math.random() * 140);
+        scene.add(line);
+        speedLines.push(line);
+      }
+    }
+
+    function buildRealisticJet() {
+      planeGroup = new THREE.Group();
+
+      // Materials
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: 0xf1f5f9,
+        metalness: 0.55,
+        roughness: 0.22
+      });
+      const accentBlueMat = new THREE.MeshStandardMaterial({
+        color: 0x0284c7,
+        metalness: 0.62,
+        roughness: 0.24
+      });
+      const darkMetalMat = new THREE.MeshStandardMaterial({
+        color: 0x1e293b,
+        metalness: 0.82,
+        roughness: 0.3
+      });
+      const canopyMat = new THREE.MeshStandardMaterial({
+        color: 0x0f172a,
+        metalness: 0.92,
+        roughness: 0.08,
+        emissive: 0x0c4a6e,
+        emissiveIntensity: 0.35
+      });
+
+      // Main Fuselage (sleek tapered cylinder)
+      const fuseGeo = new THREE.CylinderGeometry(0.42, 0.52, 4.4, 24);
+      fuseGeo.rotateX(Math.PI / 2);
+      const fuselage = new THREE.Mesh(fuseGeo, bodyMat);
+      fuselage.scale.set(1.05, 0.85, 1);
+      planeGroup.add(fuselage);
+
+      // Nose Cone
+      const noseGeo = new THREE.ConeGeometry(0.42, 1.85, 24);
+      noseGeo.rotateX(-Math.PI / 2);
+      const nose = new THREE.Mesh(noseGeo, bodyMat);
+      nose.scale.set(1.05, 0.85, 1);
+      nose.position.set(0, -0.02, -3.12);
+      planeGroup.add(nose);
+
+      // Nose Tip Radome
+      const tipGeo = new THREE.ConeGeometry(0.14, 0.45, 16);
+      tipGeo.rotateX(-Math.PI / 2);
+      const tip = new THREE.Mesh(tipGeo, darkMetalMat);
+      tip.position.set(0, -0.03, -4.18);
+      planeGroup.add(tip);
+
+      // Tail Cone
+      const tailConeGeo = new THREE.ConeGeometry(0.52, 1.5, 24);
+      tailConeGeo.rotateX(Math.PI / 2);
+      const tailCone = new THREE.Mesh(tailConeGeo, darkMetalMat);
+      tailCone.scale.set(1.05, 0.82, 1);
+      tailCone.position.set(0, 0, 2.95);
+      planeGroup.add(tailCone);
+
+      // Racing Spine Stripe
+      const stripeGeo = new THREE.BoxGeometry(0.24, 0.12, 3.6);
+      const stripe = new THREE.Mesh(stripeGeo, accentBlueMat);
+      stripe.position.set(0, 0.41, 0.3);
+      planeGroup.add(stripe);
+
+      // Tinted Glass Cockpit Canopy
+      const canopyGeo = new THREE.SphereGeometry(0.42, 20, 16);
+      const canopy = new THREE.Mesh(canopyGeo, canopyMat);
+      canopy.scale.set(0.86, 0.72, 2.55);
+      canopy.position.set(0, 0.36, -1.25);
+      planeGroup.add(canopy);
+
+      // Swept Main Wings (ExtrudeGeometry for realistic aerodynamic sweep)
+      const wingShape = new THREE.Shape();
+      wingShape.moveTo(0, 0.7);
+      wingShape.lineTo(3.9, -1.25);
+      wingShape.lineTo(3.9, -1.85);
+      wingShape.lineTo(0, -0.85);
+      wingShape.closePath();
+
+      const wingExtrude = new THREE.ExtrudeGeometry(wingShape, {
+        depth: 0.1,
+        bevelEnabled: true,
+        bevelThickness: 0.03,
+        bevelSize: 0.04,
+        bevelSegments: 2
+      });
+      wingExtrude.rotateX(Math.PI / 2);
+
+      const rightWing = new THREE.Mesh(wingExtrude, bodyMat);
+      rightWing.position.set(0.32, -0.02, -0.2);
+      planeGroup.add(rightWing);
+
+      const leftWing = new THREE.Mesh(wingExtrude, bodyMat);
+      leftWing.scale.x = -1;
+      leftWing.position.set(-0.32, -0.02, -0.2);
+      planeGroup.add(leftWing);
+
+      // Wing Accent Stripes
+      const wingStripeGeo = new THREE.BoxGeometry(2.6, 0.04, 0.25);
+      const wsR = new THREE.Mesh(wingStripeGeo, accentBlueMat);
+      wsR.position.set(2.0, 0.06, 0.55);
+      wsR.rotation.y = -0.44;
+      planeGroup.add(wsR);
+
+      const wsL = new THREE.Mesh(wingStripeGeo, accentBlueMat);
+      wsL.position.set(-2.0, 0.06, 0.55);
+      wsL.rotation.y = 0.44;
+      planeGroup.add(wsL);
+
+      // Angled Winglets
+      const wingletGeo = new THREE.BoxGeometry(0.08, 0.65, 0.68);
+      const wingletR = new THREE.Mesh(wingletGeo, accentBlueMat);
+      wingletR.position.set(4.2, 0.24, 1.32);
+      wingletR.rotation.z = -0.28;
+      planeGroup.add(wingletR);
+
+      const wingletL = new THREE.Mesh(wingletGeo, accentBlueMat);
+      wingletL.position.set(-4.2, 0.24, 1.32);
+      wingletL.rotation.z = 0.28;
+      planeGroup.add(wingletL);
+
+      // Navigation Strobe Lights (Red Left, Green Right)
+      navLightL = new THREE.Mesh(
+        new THREE.SphereGeometry(0.09, 10, 10),
+        new THREE.MeshBasicMaterial({ color: 0xef4444 })
+      );
+      navLightL.position.set(-4.26, 0.52, 1.32);
+      planeGroup.add(navLightL);
+
+      navLightR = new THREE.Mesh(
+        new THREE.SphereGeometry(0.09, 10, 10),
+        new THREE.MeshBasicMaterial({ color: 0x22c55e })
+      );
+      navLightR.position.set(4.26, 0.52, 1.32);
+      planeGroup.add(navLightR);
+
+      // Horizontal Tail Stabilizers
+      const hTailShape = new THREE.Shape();
+      hTailShape.moveTo(0, 0.35);
+      hTailShape.lineTo(1.65, -0.55);
+      hTailShape.lineTo(1.65, -0.92);
+      hTailShape.lineTo(0, -0.45);
+      hTailShape.closePath();
+
+      const hTailGeo = new THREE.ExtrudeGeometry(hTailShape, {
+        depth: 0.07,
+        bevelEnabled: true,
+        bevelThickness: 0.02,
+        bevelSize: 0.02
+      });
+      hTailGeo.rotateX(Math.PI / 2);
+
+      const hTailR = new THREE.Mesh(hTailGeo, bodyMat);
+      hTailR.position.set(0.25, 0.05, 1.95);
+      planeGroup.add(hTailR);
+
+      const hTailL = new THREE.Mesh(hTailGeo, bodyMat);
+      hTailL.scale.x = -1;
+      hTailL.position.set(-0.25, 0.05, 1.95);
+      planeGroup.add(hTailL);
+
+      // Twin Angled Vertical Tail Fins (Modern Fighter/Jet aesthetic)
+      const vFinShape = new THREE.Shape();
+      vFinShape.moveTo(0, 0);
+      vFinShape.lineTo(1.3, 0);
+      vFinShape.lineTo(1.75, 1.35);
+      vFinShape.lineTo(1.15, 1.35);
+      vFinShape.closePath();
+
+      const vFinGeo = new THREE.ExtrudeGeometry(vFinShape, {
+        depth: 0.07,
+        bevelEnabled: true,
+        bevelThickness: 0.02,
+        bevelSize: 0.02
+      });
+      vFinGeo.rotateY(-Math.PI / 2);
+
+      const vFinR = new THREE.Mesh(vFinGeo, accentBlueMat);
+      vFinR.position.set(0.45, 0.25, 1.55);
+      vFinR.rotation.z = -0.24;
+      planeGroup.add(vFinR);
+
+      const vFinL = new THREE.Mesh(vFinGeo, accentBlueMat);
+      vFinL.position.set(-0.45, 0.25, 1.55);
+      vFinL.rotation.z = 0.24;
+      planeGroup.add(vFinL);
+
+      // Twin Turbofan Jet Engines + Glowing Afterburners
+      const engineGeo = new THREE.CylinderGeometry(0.24, 0.28, 1.5, 16);
+      engineGeo.rotateX(Math.PI / 2);
+      const burnerGeo = new THREE.ConeGeometry(0.22, 1.4, 16);
+      burnerGeo.rotateX(Math.PI / 2);
+      const burnerMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.88
+      });
+
+      const engL = new THREE.Mesh(engineGeo, darkMetalMat);
+      engL.position.set(-0.62, -0.22, 1.75);
+      planeGroup.add(engL);
+
+      const engR = new THREE.Mesh(engineGeo, darkMetalMat);
+      engR.position.set(0.62, -0.22, 1.75);
+      planeGroup.add(engR);
+
+      leftAfterburner = new THREE.Mesh(burnerGeo, burnerMat);
+      leftAfterburner.position.set(-0.62, -0.22, 3.15);
+      planeGroup.add(leftAfterburner);
+
+      rightAfterburner = new THREE.Mesh(burnerGeo, burnerMat);
+      rightAfterburner.position.set(0.62, -0.22, 3.15);
+      planeGroup.add(rightAfterburner);
+
+      enginePointLight = new THREE.PointLight(0x38bdf8, 1.4, 9);
+      enginePointLight.position.set(0, -0.2, 3.4);
+      planeGroup.add(enginePointLight);
+
+      planeGroup.position.set(0, 0.5, PLANE_Z);
+      scene.add(planeGroup);
+    }
+
+    // Create High-Res Crisp Canvas Texture for each 3D Answer Wall
+    function createWallTexture(label, text, accentHex) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 768;
+      canvas.height = 384;
+      const ctx = canvas.getContext('2d');
+
+      // Deep modern translucent glass gradient
+      const bgGrad = ctx.createLinearGradient(0, 0, 768, 384);
+      bgGrad.addColorStop(0, 'rgba(10, 24, 48, 0.92)');
+      bgGrad.addColorStop(1, 'rgba(18, 42, 78, 0.88)');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, 768, 384);
+
+      // Subtle tech grid lines
+      ctx.strokeStyle = 'rgba(148, 197, 255, 0.08)';
+      ctx.lineWidth = 2;
+      for (let gx = 0; gx <= 768; gx += 48) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, 384);
+        ctx.stroke();
+      }
+      for (let gy = 0; gy <= 384; gy += 48) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(768, gy);
+        ctx.stroke();
+      }
+
+      // Outer glowing frame
+      ctx.strokeStyle = accentHex;
+      ctx.lineWidth = 14;
+      ctx.strokeRect(10, 10, 748, 364);
+
+      // Top corner badge (A / B / C / D)
+      ctx.fillStyle = accentHex;
+      ctx.beginPath();
+      ctx.roundRect(30, 28, 76, 76, 18);
+      ctx.fill();
+
+      ctx.fillStyle = '#081224';
+      ctx.font = '900 46px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, 68, 68);
+
+      // Answer text (auto-wrapped cleanly)
+      ctx.fillStyle = '#ffffff';
+      const maxWidth = 650;
+      let fontSize = text.length > 32 ? 40 : (text.length > 18 ? 48 : 58);
+      ctx.font = `800 ${fontSize}px Inter, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const words = String(text).split(' ');
+      const lines = [];
+      let currentLine = '';
+      for (let i = 0; i < words.length; i++) {
+        const testLine = currentLine ? currentLine + ' ' + words[i] : words[i];
+        if (ctx.measureText(testLine).width > maxWidth && currentLine) {
+          lines.push(currentLine);
+          currentLine = words[i];
+        } else {
+          currentLine = testLine;
+        }
+      }
+      if (currentLine) lines.push(currentLine);
+
+      const lineHeight = fontSize * 1.24;
+      const startY = 212 - ((lines.length - 1) * lineHeight) / 2;
+      lines.slice(0, 3).forEach((ln, idx) => {
+        ctx.fillText(ln, 384, startY + idx * lineHeight);
+      });
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function clearCurrentWalls() {
+      if (wallGroup) {
+        wallGroup.traverse(obj => {
+          if (obj.geometry) obj.geometry.dispose();
+          if (obj.material) {
+            if (Array.isArray(obj.material)) {
+              obj.material.forEach(m => {
+                if (m.map) m.map.dispose();
+                m.dispose();
+              });
+            } else {
+              if (obj.material.map) obj.material.map.dispose();
+              obj.material.dispose();
+            }
+          }
+        });
+        scene.remove(wallGroup);
+      }
+      wallGroup = null;
+      wallCards = [];
+    }
+
+    function spawnAnswerWalls(questionObj) {
+      clearCurrentWalls();
+      wallGroup = new THREE.Group();
+      wallGroup.position.z = WALL_SPAWN_Z;
+
+      const frameMat = new THREE.MeshStandardMaterial({
+        color: 0x1e293b,
+        metalness: 0.85,
+        roughness: 0.25
+      });
+
+      // Central cross-beam structure holding the 2x2 wall grid together
+      const vBeam = new THREE.Mesh(new THREE.BoxGeometry(0.45, 11.2, 0.7), frameMat);
+      vBeam.position.set(0, 0.5, -0.2);
+      wallGroup.add(vBeam);
+
+      const hBeam = new THREE.Mesh(new THREE.BoxGeometry(22.2, 0.45, 0.7), frameMat);
+      hBeam.position.set(0, 0.5, -0.2);
+      wallGroup.add(hBeam);
+
+      WALL_POSITIONS.forEach((pos, idx) => {
+        const optionText = questionObj.options[idx] || `Opsi ${pos.label}`;
+        const tex = createWallTexture(pos.label, optionText, pos.color);
+
+        const cardGroup = new THREE.Group();
+        cardGroup.position.set(pos.x, pos.y, 0);
+
+        // Main glass-barrier panel
+        const panelGeo = new THREE.BoxGeometry(WALL_WIDTH, WALL_HEIGHT, 0.45);
+        const frontMat = new THREE.MeshStandardMaterial({
+          map: tex,
+          roughness: 0.25,
+          metalness: 0.15,
+          transparent: true,
+          opacity: 0.94
+        });
+        const sideMat = new THREE.MeshStandardMaterial({
+          color: pos.glow,
+          emissive: pos.glow,
+          emissiveIntensity: 0.45,
+          roughness: 0.3
+        });
+
+        const panel = new THREE.Mesh(panelGeo, [
+          sideMat, sideMat, sideMat, sideMat, frontMat, frontMat
+        ]);
+        cardGroup.add(panel);
+
+        // Target-lock highlight outline ring (brightens when plane aims at this wall)
+        const ringGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(WALL_WIDTH + 0.3, WALL_HEIGHT + 0.3, 0.6));
+        const ringMat = new THREE.LineBasicMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.15
+        });
+        const ring = new THREE.LineSegments(ringGeo, ringMat);
+        cardGroup.add(ring);
+
+        cardGroup.userData = { index: idx, ringMat, panel };
+        wallGroup.add(cardGroup);
+        wallCards.push(cardGroup);
+      });
+
+      scene.add(wallGroup);
+    }
+
+    function spawnShatterEffect(worldPos, isCorrect) {
+      const color = isCorrect ? 0x10b981 : 0xef4444;
+      const shardGeo = new THREE.OctahedronGeometry(0.45, 0);
+
+      for (let i = 0; i < 36; i++) {
+        const mat = new THREE.MeshStandardMaterial({
+          color,
+          emissive: color,
+          emissiveIntensity: 0.7,
+          roughness: 0.2,
+          metalness: 0.6,
+          transparent: true,
+          opacity: 0.95
+        });
+        const shard = new THREE.Mesh(shardGeo, mat);
+        shard.position.set(
+          worldPos.x + (Math.random() - 0.5) * 8,
+          worldPos.y + (Math.random() - 0.5) * 4,
+          PLANE_Z - 1
+        );
+        shard.scale.setScalar(0.5 + Math.random() * 1.1);
+        shard.userData = {
+          vx: (Math.random() - 0.5) * 26,
+          vy: (Math.random() - 0.5) * 18 + 3,
+          vz: 10 + Math.random() * 24,
+          rx: (Math.random() - 0.5) * 10,
+          ry: (Math.random() - 0.5) * 10,
+          life: 1.0
+        };
+        scene.add(shard);
+        debrisParticles.push(shard);
+      }
+    }
+
+    function spawnExhaustParticle() {
+      if (!planeGroup) return;
+      const geo = new THREE.SphereGeometry(0.16, 6, 6);
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0xbae6fd,
+        transparent: true,
+        opacity: 0.45
+      });
+      const side = Math.random() > 0.5 ? 0.62 : -0.62;
+      const p = new THREE.Mesh(geo, mat);
+      p.position.set(
+        planeGroup.position.x + side,
+        planeGroup.position.y - 0.2,
+        planeGroup.position.z + 3.2
+      );
+      p.userData = { life: 0.55 };
+      scene.add(p);
+      exhaustParticles.push(p);
+    }
+
+    // =========================================================================
+    // 4. GAME STATE & FLIGHT CONTROLLER
+    // =========================================================================
+    const gameState = {
+      mode: 'menu', // 'menu' | 'playing' | 'paused' | 'ended'
+      score: 40,
+      consecutiveWrong: 0,
+      correctCount: 0,
+      wrongCount: 0,
+      questionNumber: 0,
+      questionQueue: [],
+      currentQuestion: null,
+      wallActive: false,
+      waitingNextWall: false,
+      nextWallTimer: 0,
+      // Flight kinematics
+      planeX: 0,
+      planeY: 0.5,
+      targetX: 0,
+      targetY: 0.5,
+      useTargetSnap: false,
+      velX: 0,
+      velY: 0,
+      shakeIntensity: 0,
+      lockedQuadrant: 0
+    };
+
+    const keys = {
+      left: false, right: false, up: false, down: false
+    };
+
+    function getQuadrantFromPos(x, y) {
+      const col = x >= 0 ? 1 : 0;
+      const row = y >= 0.5 ? 0 : 1; // Midpoint between +3.3 and -2.3 is +0.5
+      return row * 2 + col;
+    }
+
+    function buildQuestionQueue() {
+      const list = appData.questions.map(q => ({ ...q, options: [...q.options] }));
+      if (appData.settings.shuffle) {
+        for (let i = list.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [list[i], list[j]] = [list[j], list[i]];
+        }
+      }
+      return list;
+    }
+
+    function nextQuestion() {
+      if (gameState.questionQueue.length === 0) {
+        gameState.questionQueue = buildQuestionQueue();
+      }
+      gameState.currentQuestion = gameState.questionQueue.shift();
+      gameState.questionNumber += 1;
+      gameState.wallActive = true;
+      gameState.waitingNextWall = false;
+
+      document.getElementById('hud-q-badge').textContent = `Soal #${gameState.questionNumber}`;
+      document.getElementById('hud-question-text').textContent = gameState.currentQuestion.question;
+
+      spawnAnswerWalls(gameState.currentQuestion);
+    }
+
+    function startNewGame() {
+      if (!appData.questions.length) {
+        showToast('Tambahkan minimal 1 soal di Mode Guru terlebih dahulu.', 'error');
+        return;
+      }
+      sound.init();
+      sound.playClick();
+
+      gameState.mode = 'playing';
+      gameState.score = Number(appData.settings.startScore) || 40;
+      gameState.consecutiveWrong = 0;
+      gameState.correctCount = 0;
+      gameState.wrongCount = 0;
+      gameState.questionNumber = 0;
+      gameState.questionQueue = buildQuestionQueue();
+      gameState.planeX = 0;
+      gameState.planeY = 0.5;
+      gameState.targetX = 0;
+      gameState.targetY = 0.5;
+      gameState.useTargetSnap = false;
+      gameState.shakeIntensity = 0;
+
+      hideAllOverlays();
+      document.getElementById('game-hud').classList.remove('hidden');
+      updateHudDisplay();
+      sound.setEngineActive(true, appData.settings.planeSpeed);
+      nextQuestion();
+    }
+
+    function hideAllOverlays() {
+      document.getElementById('menu-overlay').classList.add('hidden');
+      document.getElementById('pause-overlay').classList.add('hidden');
+      document.getElementById('pause-overlay').classList.remove('flex');
+      document.getElementById('end-overlay').classList.add('hidden');
+      document.getElementById('end-overlay').classList.remove('flex');
+      document.getElementById('teacher-modal').classList.add('hidden');
+      document.getElementById('teacher-modal').classList.remove('flex');
+    }
+
+    function pauseGame() {
+      if (gameState.mode !== 'playing') return;
+      gameState.mode = 'paused';
+      sound.setEngineActive(false);
+      const po = document.getElementById('pause-overlay');
+      po.classList.remove('hidden');
+      po.classList.add('flex');
+    }
+
+    function resumeGame() {
+      if (gameState.mode !== 'paused') return;
+      gameState.mode = 'playing';
+      const po = document.getElementById('pause-overlay');
+      po.classList.add('hidden');
+      po.classList.remove('flex');
+      sound.setEngineActive(true, appData.settings.planeSpeed);
+    }
+
+    function returnToMenu() {
+      gameState.mode = 'menu';
+      clearCurrentWalls();
+      sound.setEngineActive(false);
+      hideAllOverlays();
+      document.getElementById('game-hud').classList.add('hidden');
+      document.getElementById('menu-overlay').classList.remove('hidden');
+      refreshMenuSummary();
+    }
+
+    function updateHudDisplay() {
+      const target = Number(appData.settings.targetScore) || 100;
+      document.getElementById('hud-score').textContent = gameState.score;
+      document.getElementById('hud-target').textContent = `/ ${target}`;
+      const pct = Math.max(0, Math.min(100, (gameState.score / target) * 100));
+      document.getElementById('hud-progress-bar').style.width = `${pct}%`;
+
+      document.getElementById('hud-speed').textContent = `${Number(appData.settings.planeSpeed).toFixed(1)}×`;
+      document.getElementById('hud-wrong-count').textContent = `${gameState.consecutiveWrong}/3`;
+
+      const pips = document.getElementById('hud-wrong-pips').children;
+      for (let i = 0; i < 3; i++) {
+        if (i < gameState.consecutiveWrong) {
+          pips[i].className = 'w-3.5 h-3.5 rounded-full bg-rose-500 border border-rose-300 shadow-[0_0_10px_rgba(244,63,94,0.85)] transition-all duration-200';
+        } else {
+          pips[i].className = 'w-3.5 h-3.5 rounded-full bg-slate-700/80 border border-slate-500/50 transition-all duration-200';
+        }
+      }
+    }
+
+    function triggerScreenFeedback(isCorrect, deltaText, subText) {
+      const vig = document.getElementById('feedback-vignette');
+      vig.classList.remove('vignette-correct', 'vignette-wrong', 'opacity-0');
+      vig.classList.add(isCorrect ? 'vignette-correct' : 'vignette-wrong', 'opacity-100');
+      setTimeout(() => {
+        vig.classList.remove('opacity-100');
+        vig.classList.add('opacity-0');
+      }, 420);
+
+      const layer = document.getElementById('feedback-popup-layer');
+      const el = document.createElement('div');
+      el.className = `score-popup fixed left-1/2 top-1/2 flex flex-col items-center text-center`;
+      el.innerHTML = `
+        <div class="text-4xl sm:text-5xl font-black drop-shadow-[0_4px_20px_rgba(0,0,0,0.8)] ${isCorrect ? 'text-emerald-400' : 'text-rose-400'}">${deltaText}</div>
+        <div class="mt-1 px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold bg-slate-950/85 border ${isCorrect ? 'border-emerald-400/50 text-emerald-200' : 'border-rose-400/50 text-rose-200'}">${subText}</div>
+      `;
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 1100);
+    }
+
+    function handleWallCollision() {
+      gameState.wallActive = false;
+      const chosenIdx = getQuadrantFromPos(gameState.planeX, gameState.planeY);
+      const q = gameState.currentQuestion;
+      const isCorrect = chosenIdx === q.correctIndex;
+      const hitPos = WALL_POSITIONS[chosenIdx];
+
+      spawnShatterEffect(hitPos, isCorrect);
+      clearCurrentWalls();
+
+      const plusPts = Number(appData.settings.correctPoints) || 10;
+      const minusPts = Number(appData.settings.wrongPenalty) || 10;
+      const targetScore = Number(appData.settings.targetScore) || 100;
+
+      if (isCorrect) {
+        gameState.score += plusPts;
+        gameState.consecutiveWrong = 0;
+        gameState.correctCount += 1;
+        gameState.shakeIntensity = 0.25;
+        sound.playCorrect();
+        triggerScreenFeedback(true, `+${plusPts}`, `BENAR! (${hitPos.label}: ${q.options[chosenIdx]})`);
+      } else {
+        gameState.score -= minusPts;
+        gameState.consecutiveWrong += 1;
+        gameState.wrongCount += 1;
+        gameState.shakeIntensity = 0.9;
+        sound.playWrong();
+        const rightLabel = WALL_POSITIONS[q.correctIndex].label;
+        triggerScreenFeedback(false, `-${minusPts}`, `SALAH! Benar: ${rightLabel} (${q.options[q.correctIndex]})`);
+      }
+
+      updateHudDisplay();
+
+      // Check End Conditions
+      if (gameState.score >= targetScore) {
+        endGame(true, `Target nilai ${targetScore} berhasil tercapai!`);
+        return;
+      }
+      if (gameState.score <= 0) {
+        endGame(false, 'Nilai Anda menyentuh angka 0 atau di bawahnya.');
+        return;
+      }
+      if (gameState.consecutiveWrong >= 3) {
+        endGame(false, 'Jawaban salah 3 kali berturut-turut.');
+        return;
+      }
+
+      // Queue next question wave
+      gameState.waitingNextWall = true;
+      gameState.nextWallTimer = 0.85;
+    }
+
+    function endGame(isVictory, reasonText) {
+      gameState.mode = 'ended';
+      sound.setEngineActive(false);
+      if (isVictory) sound.playVictory();
+      else sound.playGameOver();
+
+      const total = gameState.correctCount + gameState.wrongCount;
+      const acc = total > 0 ? Math.round((gameState.correctCount / total) * 100) : 0;
+
+      const iconWrap = document.getElementById('end-icon-wrap');
+      const badge = document.getElementById('end-badge');
+      const title = document.getElementById('end-title');
+      const reason = document.getElementById('end-reason');
+
+      if (isVictory) {
+        iconWrap.className = 'w-16 h-16 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center mx-auto mb-4';
+        iconWrap.innerHTML = '<i data-lucide="trophy" class="w-8 h-8"></i>';
+        badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-2 bg-emerald-500/20 text-emerald-300 border border-emerald-400/35';
+        badge.textContent = 'MISI BERHASIL';
+        title.textContent = 'Selamat, Pilot Hebat!';
+      } else {
+        iconWrap.className = 'w-16 h-16 rounded-2xl bg-rose-500/20 border border-rose-400/40 text-rose-300 flex items-center justify-center mx-auto mb-4';
+        iconWrap.innerHTML = '<i data-lucide="shield-alert" class="w-8 h-8"></i>';
+        badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-2 bg-rose-500/20 text-rose-300 border border-rose-400/35';
+        badge.textContent = 'PERMAINAN SELESAI';
+        title.textContent = 'Misi Terhenti!';
+      }
+
+      reason.textContent = reasonText;
+      document.getElementById('end-stat-score').textContent = gameState.score;
+      document.getElementById('end-stat-accuracy').textContent = `${acc}%`;
+      document.getElementById('end-stat-correct').textContent = gameState.correctCount;
+      document.getElementById('end-stat-wrong').textContent = gameState.wrongCount;
+
+      const eo = document.getElementById('end-overlay');
+      eo.classList.remove('hidden');
+      eo.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 5. ANIMATION & PHYSICS LOOP
+    // =========================================================================
+    let clock = new THREE.Clock();
+    let elapsedTotal = 0;
+    let exhaustAccum = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      elapsedTotal += dt;
+
+      const speedMult = Number(appData.settings.planeSpeed) || 1.0;
+      const worldSpeed = gameState.mode === 'playing' ? (42 * speedMult) : 22;
+
+      // Scroll ocean texture & environment
+      if (oceanMesh && oceanMesh.material.map) {
+        oceanMesh.material.map.offset.y -= dt * (worldSpeed * 0.012);
+      }
+
+      // Move clouds & mountains toward camera
+      for (let i = 0; i < clouds.length; i++) {
+        clouds[i].position.z += worldSpeed * dt * 0.65;
+        if (clouds[i].position.z > 40) {
+          clouds[i].position.z = -340 - Math.random() * 50;
+        }
+      }
+
+      for (let i = 0; i < mountains.length; i++) {
+        mountains[i].position.z += worldSpeed * dt * 0.35;
+        if (mountains[i].position.z > 60) {
+          mountains[i].position.z = -410;
+        }
+      }
+
+      for (let i = 0; i < speedLines.length; i++) {
+        speedLines[i].position.z += worldSpeed * dt * 2.1;
+        if (speedLines[i].position.z > 20) {
+          speedLines[i].position.z = -120 - Math.random() * 40;
+        }
+      }
+
+      // Flicker afterburners & navigation strobes
+      if (leftAfterburner && rightAfterburner) {
+        const pulse = 0.88 + Math.sin(elapsedTotal * 38) * 0.18 + (speedMult * 0.15);
+        leftAfterburner.scale.set(1, 1, pulse);
+        rightAfterburner.scale.set(1, 1, pulse);
+      }
+      if (navLightL && navLightR) {
+        const blink = Math.sin(elapsedTotal * 7) > 0.35;
+        navLightL.visible = blink;
+        navLightR.visible = blink;
+      }
+
+      // Spawn subtle jet contrail particles
+      exhaustAccum += dt;
+      if (exhaustAccum > 0.05) {
+        exhaustAccum = 0;
+        spawnExhaustParticle();
+      }
+      for (let i = exhaustParticles.length - 1; i >= 0; i--) {
+        const p = exhaustParticles[i];
+        p.position.z += worldSpeed * dt * 0.8;
+        p.scale.multiplyScalar(1.03);
+        p.userData.life -= dt;
+        p.material.opacity = Math.max(0, p.userData.life * 0.7);
+        if (p.userData.life <= 0) {
+          scene.remove(p);
+          p.geometry.dispose();
+          p.material.dispose();
+          exhaustParticles.splice(i, 1);
+        }
+      }
+
+      // Update shatter debris
+      for (let i = debrisParticles.length - 1; i >= 0; i--) {
+        const s = debrisParticles[i];
+        s.position.x += s.userData.vx * dt;
+        s.position.y += s.userData.vy * dt;
+        s.position.z += s.userData.vz * dt;
+        s.userData.vy -= 18 * dt;
+        s.rotation.x += s.userData.rx * dt;
+        s.rotation.y += s.userData.ry * dt;
+        s.userData.life -= dt * 1.1;
+        s.material.opacity = Math.max(0, s.userData.life);
+        if (s.userData.life <= 0) {
+          scene.remove(s);
+          s.geometry.dispose();
+          s.material.dispose();
+          debrisParticles.splice(i, 1);
+        }
+      }
+
+      // Flight & Gameplay Logic
+      if (gameState.mode === 'playing') {
+        const moveSpeedX = 18.5;
+        const moveSpeedY = 14.5;
+        let ix = 0;
+        let iy = 0;
+        if (keys.left) ix -= 1;
+        if (keys.right) ix += 1;
+        if (keys.up) iy += 1;
+        if (keys.down) iy -= 1;
+
+        if (ix !== 0 || iy !== 0) {
+          gameState.useTargetSnap = false;
+          gameState.targetX = Math.max(-7.8, Math.min(7.8, gameState.planeX + ix * moveSpeedX * dt * 3.2));
+          gameState.targetY = Math.max(-3.6, Math.min(4.6, gameState.planeY + iy * moveSpeedY * dt * 3.2));
+        }
+
+        const prevX = gameState.planeX;
+        const prevY = gameState.planeY;
+        const lerpRate = gameState.useTargetSnap ? 8.5 : 10.5;
+        gameState.planeX += (gameState.targetX - gameState.planeX) * Math.min(1, lerpRate * dt);
+        gameState.planeY += (gameState.targetY - gameState.planeY) * Math.min(1, lerpRate * dt);
+
+        const dx = (gameState.planeX - prevX) / Math.max(dt, 0.001);
+        const dy = (gameState.planeY - prevY) / Math.max(dt, 0.001);
+
+        planeGroup.position.x = gameState.planeX;
+        planeGroup.position.y = gameState.planeY + Math.sin(elapsedTotal * 4.5) * 0.08;
+
+        // Aerodynamic bank (roll) and pitch
+        const targetRoll = THREE.MathUtils.clamp(-dx * 0.042, -0.62, 0.62);
+        const targetPitch = THREE.MathUtils.clamp(dy * 0.028, -0.35, 0.35);
+        planeGroup.rotation.z += (targetRoll - planeGroup.rotation.z) * Math.min(1, 9 * dt);
+        planeGroup.rotation.x += (targetPitch - planeGroup.rotation.x) * Math.min(1, 9 * dt);
+        planeGroup.rotation.y = planeGroup.rotation.z * 0.16;
+
+        // Advance 2x2 answer walls toward player
+        if (gameState.wallActive && wallGroup) {
+          wallGroup.position.z += worldSpeed * dt;
+
+          // Update target lock indicator
+          const qIdx = getQuadrantFromPos(gameState.planeX, gameState.planeY);
+          gameState.lockedQuadrant = qIdx;
+          const lockedPos = WALL_POSITIONS[qIdx];
+          document.getElementById('hud-lock-badge').textContent = `Target: ${lockedPos.label}`;
+          const distMeters = Math.max(0, Math.round(Math.abs(wallGroup.position.z - PLANE_Z)));
+          document.getElementById('hud-distance').textContent = `${distMeters}m`;
+
+          wallCards.forEach((card, idx) => {
+            const isLocked = idx === qIdx;
+            card.userData.ringMat.opacity = isLocked ? 0.95 : 0.14;
+            const targetScale = isLocked ? 1.04 : 0.98;
+            card.scale.x += (targetScale - card.scale.x) * Math.min(1, 10 * dt);
+            card.scale.y += (targetScale - card.scale.y) * Math.min(1, 10 * dt);
+          });
+
+          // Highlight active button on 2x2 pad
+          document.querySelectorAll('.quad-btn').forEach(btn => {
+            const bIdx = Number(btn.dataset.quad);
+            if (bIdx === qIdx) {
+              btn.classList.add('ring-2', 'ring-white', 'scale-105');
+            } else {
+              btn.classList.remove('ring-2', 'ring-white', 'scale-105');
+            }
+          });
+
+          if (wallGroup.position.z >= PLANE_Z - 1.2) {
+            handleWallCollision();
+          }
+        } else if (gameState.waitingNextWall) {
+          gameState.nextWallTimer -= dt;
+          if (gameState.nextWallTimer <= 0) {
+            nextQuestion();
+          }
+        }
+      } else {
+        // Cinematic cruise mode for Menu / Pause / End screens
+        planeGroup.position.x = Math.sin(elapsedTotal * 0.7) * 2.8;
+        planeGroup.position.y = 0.6 + Math.cos(elapsedTotal * 1.1) * 0.55;
+        planeGroup.rotation.z = -Math.cos(elapsedTotal * 0.7) * 0.22;
+        planeGroup.rotation.x = -Math.sin(elapsedTotal * 1.1) * 0.08;
+        planeGroup.rotation.y = 0;
+      }
+
+      // Smooth Chase Camera with Impact Shake
+      const camTargetX = planeGroup.position.x * 0.48;
+      const camTargetY = planeGroup.position.y * 0.42 + 3.2;
+      camera.position.x += (camTargetX - camera.position.x) * Math.min(1, 6 * dt);
+      camera.position.y += (camTargetY - camera.position.y) * Math.min(1, 6 * dt);
+
+      if (gameState.shakeIntensity > 0.01) {
+        camera.position.x += (Math.random() - 0.5) * gameState.shakeIntensity;
+        camera.position.y += (Math.random() - 0.5) * gameState.shakeIntensity;
+        gameState.shakeIntensity *= Math.pow(0.05, dt);
+      }
+
+      camera.lookAt(planeGroup.position.x * 0.35, planeGroup.position.y * 0.35 + 0.6, -28);
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 6. INPUT CONTROLS (KEYBOARD, POINTER DRAG, 2x2 PAD)
+    // =========================================================================
+    window.addEventListener('keydown', (e) => {
+      // Ignore shortcuts while typing in Teacher Modal inputs
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = true;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = true;
+
+      if (gameState.mode === 'playing') {
+        if (e.key === '1') aimAtQuadrant(0);
+        if (e.key === '2') aimAtQuadrant(1);
+        if (e.key === '3') aimAtQuadrant(2);
+        if (e.key === '4') aimAtQuadrant(3);
+      }
+
+      if (e.code === 'KeyP' || e.code === 'Escape') {
+        if (gameState.mode === 'playing') pauseGame();
+        else if (gameState.mode === 'paused') resumeGame();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = false;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = false;
+    });
+
+    function aimAtQuadrant(qIdx) {
+      const pos = WALL_POSITIONS[qIdx];
+      if (!pos) return;
+      gameState.targetX = pos.x;
+      gameState.targetY = pos.y;
+      gameState.useTargetSnap = true;
+      sound.playClick();
+    }
+
+    // Direct touch/mouse steering on the 3D canvas
+    let isPointerDown = false;
+    function steerFromPointer(clientX, clientY) {
+      if (gameState.mode !== 'playing') return;
+      const rect = container.getBoundingClientRect();
+      const nx = ((clientX - rect.left) / rect.width) * 2 - 1; // -1..1
+      const ny = -(((clientY - rect.top) / rect.height) * 2 - 1); // -1..1
+      gameState.targetX = THREE.MathUtils.clamp(nx * 9.5, -7.8, 7.8);
+      gameState.targetY = THREE.MathUtils.clamp(ny * 5.8 + 0.5, -3.6, 4.6);
+      gameState.useTargetSnap = true;
+    }
+
+    container.addEventListener('pointerdown', (e) => {
+      if (gameState.mode !== 'playing') return;
+      isPointerDown = true;
+      steerFromPointer(e.clientX, e.clientY);
+    });
+    container.addEventListener('pointermove', (e) => {
+      if (!isPointerDown || gameState.mode !== 'playing') return;
+      steerFromPointer(e.clientX, e.clientY);
+    });
+    window.addEventListener('pointerup', () => { isPointerDown = false; });
+
+    document.querySelectorAll('.quad-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        aimAtQuadrant(Number(btn.dataset.quad));
+      });
+    });
+
+    // =========================================================================
+    // 7. TEACHER PANEL, CRUD SOAL, SETTINGS & JSON BACKUP/RESTORE
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const tc = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-400/50 text-emerald-200',
+        error: 'bg-rose-950/95 border-rose-400/50 text-rose-200',
+        info: 'bg-slate-900/95 border-sky-400/50 text-sky-100'
+      };
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold shadow-xl backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      tc.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function getSpeedLabel(val) {
+      if (val <= 0.7) return 'Santai (SD)';
+      if (val <= 1.2) return 'Normal';
+      if (val <= 1.8) return 'Cepat (Tantangan)';
+      return 'Supersonik!';
+    }
+
+    function refreshMenuSummary() {
+      const s = appData.settings;
+      document.getElementById('menu-points-info').textContent = `+${s.correctPoints} / -${s.wrongPenalty}`;
+      document.getElementById('menu-target-info').textContent = `Nilai ${s.targetScore}`;
+      document.getElementById('menu-q-count').innerHTML = `<i data-lucide="database" class="w-3.5 h-3.5 text-sky-400"></i> ${appData.questions.length} Soal Tersedia`;
+      document.getElementById('menu-speed-info').innerHTML = `<i data-lucide="wind" class="w-3.5 h-3.5 text-cyan-400"></i> Kecepatan ${Number(s.planeSpeed).toFixed(1)}×`;
+      document.getElementById('tab-q-count').textContent = appData.questions.length;
+      lucide.createIcons();
+    }
+
+    function openTeacherModal() {
+      if (gameState.mode === 'playing') pauseGame();
+      populateSettingsForm();
+      renderQuestionList();
+      refreshJsonPreview();
+      const tm = document.getElementById('teacher-modal');
+      tm.classList.remove('hidden');
+      tm.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeTeacherModal() {
+      const tm = document.getElementById('teacher-modal');
+      tm.classList.add('hidden');
+      tm.classList.remove('flex');
+    }
+
+    function switchTeacherTab(tabName) {
+      document.querySelectorAll('.teacher-tab').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'teacher-tab px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 border-sky-400 text-sky-300 bg-sky-500/10 flex items-center gap-2 whitespace-nowrap cursor-pointer'
+          : 'teacher-tab px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2 whitespace-nowrap cursor-pointer';
+      });
+      document.getElementById('tab-panel-questions').classList.toggle('hidden', tabName !== 'questions');
+      document.getElementById('tab-panel-settings').classList.toggle('hidden', tabName !== 'settings');
+      document.getElementById('tab-panel-json').classList.toggle('hidden', tabName !== 'json');
+      if (tabName === 'json') refreshJsonPreview();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderQuestionList() {
+      const listEl = document.getElementById('question-list');
+      const query = (document.getElementById('q-search').value || '').trim().toLowerCase();
+      const filtered = appData.questions.filter(q =>
+        q.question.toLowerCase().includes(query) ||
+        q.options.some(o => o.toLowerCase().includes(query))
+      );
+
+      document.getElementById('tab-q-count').textContent = appData.questions.length;
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-8 text-sm text-slate-400 rounded-2xl border border-dashed border-slate-700">Tidak ada soal yang cocok.</div>`;
+        return;
+      }
+
+      const labels = ['A', 'B', 'C', 'D'];
+      listEl.innerHTML = filtered.map((q, idx) => `
+        <div class="rounded-2xl bg-slate-900/60 border border-white/10 p-3.5 flex flex-col gap-2.5">
+          <div class="flex items-start justify-between gap-3">
+            <div class="text-sm font-bold text-white leading-snug">
+              <span class="text-sky-400 mr-1.5">#${idx + 1}</span>${escapeHtml(q.question)}
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-edit-id="${escapeHtml(q.id)}" class="btn-edit-q p-1.5 rounded-lg bg-slate-800 hover:bg-sky-500/25 text-sky-300 transition cursor-pointer" title="Edit Soal">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" data-del-id="${escapeHtml(q.id)}" class="btn-del-q p-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/25 text-rose-400 transition cursor-pointer" title="Hapus Soal">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 text-xs">
+            ${q.options.map((opt, oi) => `
+              <div class="px-2.5 py-1.5 rounded-lg border ${oi === q.correctIndex ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200 font-bold' : 'bg-slate-950/60 border-white/5 text-slate-300'}">
+                <span class="font-extrabold mr-1">${labels[oi]}.</span>${escapeHtml(opt)}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    function resetQuestionForm() {
+      document.getElementById('q-edit-id').value = '';
+      document.getElementById('q-input-text').value = '';
+      document.getElementById('q-opt-0').value = '';
+      document.getElementById('q-opt-1').value = '';
+      document.getElementById('q-opt-2').value = '';
+      document.getElementById('q-opt-3').value = '';
+      const firstRadio = document.querySelector('input[name="correctIdx"][value="0"]');
+      if (firstRadio) firstRadio.checked = true;
+      document.getElementById('form-title').innerHTML = '<i data-lucide="plus-circle" class="w-4 h-4"></i> Tambah Soal Baru';
+      document.getElementById('btn-cancel-edit').classList.add('hidden');
+      lucide.createIcons();
+    }
+
+    function populateSettingsForm() {
+      const s = appData.settings;
+      document.getElementById('set-correct-pts').value = s.correctPoints;
+      document.getElementById('set-wrong-pts').value = s.wrongPenalty;
+      document.getElementById('set-start-score').value = s.startScore;
+      document.getElementById('set-target-score').value = s.targetScore;
+      document.getElementById('set-speed').value = s.planeSpeed;
+      document.getElementById('set-speed-val').textContent = `${Number(s.planeSpeed).toFixed(1)}×`;
+      document.getElementById('set-speed-label').textContent = getSpeedLabel(Number(s.planeSpeed));
+      document.getElementById('set-shuffle').checked = !!s.shuffle;
+      document.getElementById('set-sound').checked = !!s.sound;
+    }
+
+    function buildBackupPayload() {
+      return {
+        app: 'SkyQuiz3D',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        settings: { ...appData.settings },
+        questions: appData.questions
+      };
+    }
+
+    function refreshJsonPreview() {
+      const ta = document.getElementById('json-textarea');
+      if (ta) ta.value = JSON.stringify(buildBackupPayload(), null, 2);
+    }
+
+    function applyJsonRestore(rawText) {
+      try {
+        const parsed = JSON.parse(rawText);
+        if (!parsed || !Array.isArray(parsed.questions) || parsed.questions.length === 0) {
+          showToast('Format JSON tidak valid: daftar soal kosong atau tidak ditemukan.', 'error');
+          return false;
+        }
+        const cleanedQuestions = [];
+        for (let i = 0; i < parsed.questions.length; i++) {
+          const item = parsed.questions[i];
+          if (!item || typeof item.question !== 'string' || !Array.isArray(item.options) || item.options.length !== 4) {
+            showToast(`Soal ke-${i + 1} tidak valid (harus memiliki 4 opsi jawaban).`, 'error');
+            return false;
+          }
+          const cIdx = Number(item.correctIndex);
+          if (!Number.isInteger(cIdx) || cIdx < 0 || cIdx > 3) {
+            showToast(`Indeks jawaban benar pada soal ke-${i + 1} harus 0–3.`, 'error');
+            return false;
+          }
+          cleanedQuestions.push({
+            id: item.id || `q_${Date.now()}_${i}`,
+            question: item.question.trim(),
+            options: item.options.map(o => String(o).trim()),
+            correctIndex: cIdx
+          });
+        }
+
+        if (parsed.settings && typeof parsed.settings === 'object') {
+          appData.settings = {
+            correctPoints: Math.max(1, Number(parsed.settings.correctPoints) || 10),
+            wrongPenalty: Math.max(1, Number(parsed.settings.wrongPenalty) || 10),
+            startScore: Math.max(5, Number(parsed.settings.startScore) || 40),
+            targetScore: Math.max(20, Number(parsed.settings.targetScore) || 100),
+            planeSpeed: THREE.MathUtils.clamp(Number(parsed.settings.planeSpeed) || 1.0, 0.5, 2.5),
+            shuffle: parsed.settings.shuffle !== undefined ? !!parsed.settings.shuffle : true,
+            sound: parsed.settings.sound !== undefined ? !!parsed.settings.sound : true
+          };
+        }
+
+        appData.questions = cleanedQuestions;
+        persistData();
+        populateSettingsForm();
+        renderQuestionList();
+        showToast(`Berhasil restore ${cleanedQuestions.length} soal dan pengaturan!`, 'success');
+        return true;
+      } catch (err) {
+        showToast('Gagal membaca JSON. Pastikan format sintaks JSON benar.', 'error');
+        return false;
+      }
+    }
+
+    // =========================================================================
+    // 8. WIRE UP ALL EVENT LISTENERS
+    // =========================================================================
+    function bindUIEvents() {
+      document.getElementById('btn-start-game').addEventListener('click', startNewGame);
+      document.getElementById('btn-open-teacher').addEventListener('click', openTeacherModal);
+      document.getElementById('btn-hud-teacher').addEventListener('click', openTeacherModal);
+      document.getElementById('btn-close-teacher').addEventListener('click', closeTeacherModal);
+      document.getElementById('btn-apply-and-play').addEventListener('click', () => {
+        closeTeacherModal();
+        startNewGame();
+      });
+
+      document.getElementById('btn-pause').addEventListener('click', () => {
+        if (gameState.mode === 'playing') pauseGame();
+        else if (gameState.mode === 'paused') resumeGame();
+      });
+      document.getElementById('btn-resume').addEventListener('click', resumeGame);
+      document.getElementById('btn-pause-restart').addEventListener('click', startNewGame);
+      document.getElementById('btn-pause-menu').addEventListener('click', returnToMenu);
+
+      document.getElementById('btn-play-again').addEventListener('click', startNewGame);
+      document.getElementById('btn-end-menu').addEventListener('click', returnToMenu);
+
+      // Mute toggle
+      document.getElementById('btn-mute').addEventListener('click', () => {
+        appData.settings.sound = !appData.settings.sound;
+        persistData();
+        sound.setEngineActive(gameState.mode === 'playing', appData.settings.planeSpeed);
+        const btn = document.getElementById('btn-mute');
+        btn.innerHTML = appData.settings.sound
+          ? '<i data-lucide="volume-2" class="w-4 h-4"></i>'
+          : '<i data-lucide="volume-x" class="w-4 h-4 text-rose-400"></i>';
+        lucide.createIcons();
+      });
+
+      // Teacher Tabs
+      document.querySelectorAll('.teacher-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchTeacherTab(btn.dataset.tab));
+      });
+
+      // Question Form Submit
+      document.getElementById('question-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('q-edit-id').value;
+        const qText = document.getElementById('q-input-text').value.trim();
+        const opts = [
+          document.getElementById('q-opt-0').value.trim(),
+          document.getElementById('q-opt-1').value.trim(),
+          document.getElementById('q-opt-2').value.trim(),
+          document.getElementById('q-opt-3').value.trim()
+        ];
+        const checkedRadio = document.querySelector('input[name="correctIdx"]:checked');
+        const correctIndex = checkedRadio ? Number(checkedRadio.value) : 0;
+
+        if (!qText || opts.some(o => !o)) {
+          showToast('Lengkapi pertanyaan dan keempat opsi jawaban.', 'error');
+          return;
+        }
+
+        if (editId) {
+          const idx = appData.questions.findIndex(q => q.id === editId);
+          if (idx !== -1) {
+            appData.questions[idx] = { id: editId, question: qText, options: opts, correctIndex };
+            showToast('Soal berhasil diperbarui!', 'success');
+          }
+        } else {
+          appData.questions.unshift({
+            id: `q_${Date.now()}`,
+            question: qText,
+            options: opts,
+            correctIndex
+          });
+          showToast('Soal baru berhasil ditambahkan!', 'success');
+        }
+
+        persistData();
+        resetQuestionForm();
+        renderQuestionList();
+      });
+
+      document.getElementById('btn-cancel-edit').addEventListener('click', resetQuestionForm);
+      document.getElementById('q-search').addEventListener('input', renderQuestionList);
+
+      // Event Delegation for Edit / Delete Question buttons
+      document.getElementById('question-list').addEventListener('click', (e) => {
+        const editBtn = e.target.closest('.btn-edit-q');
+        if (editBtn) {
+          const id = editBtn.dataset.editId;
+          const q = appData.questions.find(item => item.id === id);
+          if (!q) return;
+          document.getElementById('q-edit-id').value = q.id;
+          document.getElementById('q-input-text').value = q.question;
+          q.options.forEach((opt, idx) => {
+            document.getElementById(`q-opt-${idx}`).value = opt;
+          });
+          const radio = document.querySelector(`input[name="correctIdx"][value="${q.correctIndex}"]`);
+          if (radio) radio.checked = true;
+          document.getElementById('form-title').innerHTML = '<i data-lucide="pencil" class="w-4 h-4"></i> Edit Soal';
+          document.getElementById('btn-cancel-edit').classList.remove('hidden');
+          document.getElementById('q-input-text').focus();
+          lucide.createIcons();
+          return;
+        }
+
+        const delBtn = e.target.closest('.btn-del-q');
+        if (delBtn) {
+          if (appData.questions.length <= 1) {
+            showToast('Minimal harus tersisa 1 soal untuk bermain.', 'error');
+            return;
+          }
+          const id = delBtn.dataset.delId;
+          appData.questions = appData.questions.filter(item => item.id !== id);
+          persistData();
+          renderQuestionList();
+          showToast('Soal dihapus.', 'info');
+        }
+      });
+
+      // Reset to default questions
+      document.getElementById('btn-reset-default').addEventListener('click', () => {
+        appData.questions = DEFAULT_QUESTIONS.map(q => ({ ...q, options: [...q.options] }));
+        persistData();
+        renderQuestionList();
+        showToast('Bank soal dikembalikan ke 12 soal default.', 'success');
+      });
+
+      // Speed slider live feedback
+      document.getElementById('set-speed').addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        document.getElementById('set-speed-val').textContent = `${v.toFixed(1)}×`;
+        document.getElementById('set-speed-label').textContent = getSpeedLabel(v);
+      });
+
+      // Save settings
+      document.getElementById('btn-save-settings').addEventListener('click', () => {
+        const correctPts = Math.max(1, Number(document.getElementById('set-correct-pts').value) || 10);
+        const wrongPts = Math.max(1, Number(document.getElementById('set-wrong-pts').value) || 10);
+        const startScore = Math.max(5, Number(document.getElementById('set-start-score').value) || 40);
+        const targetScore = Math.max(startScore + correctPts, Number(document.getElementById('set-target-score').value) || 100);
+        const planeSpeed = THREE.MathUtils.clamp(Number(document.getElementById('set-speed').value) || 1.0, 0.5, 2.5);
+
+        appData.settings = {
+          correctPoints: correctPts,
+          wrongPenalty: wrongPts,
+          startScore,
+          targetScore,
+          planeSpeed,
+          shuffle: document.getElementById('set-shuffle').checked,
+          sound: document.getElementById('set-sound').checked
+        };
+        persistData();
+        populateSettingsForm();
+        updateHudDisplay();
+        showToast('Pengaturan poin & kecepatan pesawat disimpan!', 'success');
+      });
+
+      // Backup JSON file download
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const payload = JSON.stringify(buildBackupPayload(), null, 2);
+        const blob = new Blob([payload], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateStr = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `skyquiz-3d-backup-${dateStr}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('File backup JSON berhasil diunduh!', 'success');
+      });
+
+      // Copy JSON text
+      document.getElementById('btn-copy-json').addEventListener('click', () => {
+        const ta = document.getElementById('json-textarea');
+        refreshJsonPreview();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(ta.value)
+            .then(() => showToast('Teks JSON berhasil disalin!', 'success'))
+            .catch(() => {
+              ta.select();
+              document.execCommand('copy');
+              showToast('Teks JSON berhasil disalin!', 'success');
+            });
+        } else {
+          ta.select();
+          document.execCommand('copy');
+          showToast('Teks JSON berhasil disalin!', 'success');
+        }
+      });
+
+      // Restore JSON from file
+      document.getElementById('btn-import-file').addEventListener('click', () => {
+        document.getElementById('input-import-file').click();
+      });
+
+      document.getElementById('input-import-file').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          applyJsonRestore(String(reader.result || ''));
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      // Restore JSON from pasted text
+      document.getElementById('btn-restore-text').addEventListener('click', () => {
+        const raw = document.getElementById('json-textarea').value.trim();
+        applyJsonRestore(raw);
+      });
+    }
+
+    // =========================================================================
+    // 9. BOOTSTRAP ON WINDOW LOAD
+    // =========================================================================
+    window.onload = function () {
+      loadSavedData();
+      initThree();
+      bindUIEvents();
+      refreshMenuSummary();
+      lucide.createIcons();
+      animate();
+    };
+  </script>
+</body>
+</html>
